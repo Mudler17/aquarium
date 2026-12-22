@@ -1,0 +1,2669 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aquarien-App · Ausbaustufe 5 (Futter &amp; Live-Pflege)</title>
+  <style>
+    :root {
+      --bg-app: #0b111a;
+      --bg-panel: #101824;
+      --bg-card: #121b27;
+      --bg-card-2: #192638;
+      --border: #243447;
+      --text: #e6eef8;
+      --muted: #8fa5c0;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.16);
+      --purple: #a78bfa;
+      --purple-soft: rgba(167, 139, 250, 0.15);
+      --radius: 12px;
+      --radius-sm: 8px;
+      --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font);
+      background: var(--bg-app);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.42;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    header {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 19px; box-shadow: 0 2px 12px rgba(14, 165, 233, 0.28);
+    }
+    .brand h1 { font-size: 0.98rem; font-weight: 700; letter-spacing: -0.01em; }
+    .brand p { font-size: 0.72rem; color: var(--muted); }
+
+    .header-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+    .pill {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .pill.ok { border-color: rgba(52, 211, 153, 0.4); color: var(--ok); background: var(--ok-soft); }
+    .pill.warn { border-color: rgba(251, 191, 36, 0.4); color: var(--warn); background: var(--warn-soft); }
+    .pill.danger { border-color: rgba(248, 113, 113, 0.45); color: var(--danger); background: var(--danger-soft); }
+    .pill.clickable { cursor: pointer; }
+    .pill.clickable:hover { filter: brightness(1.12); }
+    .toggle-pill { cursor: pointer; user-select: none; }
+    .toggle-pill.on { border-color: rgba(167, 139, 250, 0.55); background: var(--purple-soft); color: #ddd6fe; }
+
+    /* Time & Scenario Bar */
+    .time-bar {
+      background: #0d141f;
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .btn-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .group-label { font-size: 0.72rem; color: var(--muted); margin-right: 2px; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      border-radius: var(--radius-sm);
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    }
+    button:hover { background: var(--bg-card-2); border-color: #3a5375; }
+    button:active { transform: scale(0.97); }
+    button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.warn-btn { border-color: rgba(251, 191, 36, 0.45); color: var(--warn); }
+    button.danger-btn { border-color: rgba(248, 113, 113, 0.45); color: var(--danger); }
+    button.ok-btn { border-color: rgba(52, 211, 153, 0.45); color: var(--ok); }
+    button.purple-btn { border-color: rgba(167, 139, 250, 0.45); color: #ddd6fe; }
+
+    select, input[type="number"] {
+      background: #0b121c;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-family: inherit;
+      max-width: 100%;
+    }
+
+    /* Main Two-Column Grid – absolut überlagerungsfrei */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: minmax(0, 1.24fr) minmax(355px, 0.96fr);
+      gap: 14px;
+      padding: 12px 16px 24px;
+      max-width: 1740px;
+      width: 100%;
+      margin: 0 auto;
+      align-items: start;
+    }
+    @media (max-width: 979px) {
+      main { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .left-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+    .tank-wrapper {
+      position: relative;
+      background: #050a11;
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 16 / 10;
+      min-height: 270px;
+      width: 100%;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
+    }
+
+    #tankCanvas { width: 100%; height: 100%; display: block; cursor: crosshair; }
+
+    .tank-overlay-top {
+      position: absolute; top: 9px; left: 9px; right: 9px;
+      display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+      pointer-events: none;
+    }
+    .warning-stack { display: flex; flex-direction: column; gap: 4px; max-width: 56%; }
+    .warning-badge {
+      background: rgba(11, 17, 26, 0.9);
+      backdrop-filter: blur(4px);
+      border-left: 3px solid var(--warn);
+      color: #fde68a;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.71rem;
+    }
+    .warning-badge.danger { border-left-color: var(--danger); color: #fecaca; }
+
+    .tank-hud {
+      background: rgba(11, 17, 26, 0.85);
+      backdrop-filter: blur(4px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      padding: 4px 8px;
+      font-size: 0.7rem;
+      display: flex; flex-wrap: wrap; gap: 7px;
+      justify-content: flex-end;
+    }
+
+    .tank-overlay-bottom {
+      position: absolute; bottom: 9px; left: 9px; right: 9px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      pointer-events: none;
+    }
+    .tank-bottom-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .tank-overlay-bottom button { pointer-events: auto; backdrop-filter: blur(4px); background: rgba(16, 24, 36, 0.9); }
+
+    .care-chip {
+      pointer-events: none;
+      background: rgba(14, 165, 233, 0.22);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      color: #e0f2fe;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(4px);
+    }
+    .care-chip.visible { display: inline-flex; }
+
+    .quarantine-badge {
+      pointer-events: auto;
+      background: rgba(16, 24, 36, 0.92);
+      border: 1px solid var(--purple);
+      color: #ddd6fe;
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-size: 0.72rem;
+      display: none;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+    .quarantine-badge.visible { display: inline-flex; }
+
+    #fishTooltip {
+      position: absolute; pointer-events: none;
+      background: rgba(10, 16, 26, 0.95);
+      border: 1px solid var(--accent);
+      border-radius: 8px; padding: 6px 9px;
+      font-size: 0.72rem; color: var(--text);
+      display: none; z-index: 20;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+      min-width: 165px;
+    }
+
+    /* Steuerpult: Sauberes 2-Spalten-Grid (2 Karten oben, 2 Karten unten) */
+    .cards-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      min-width: 0;
+    }
+    @media (max-width: 620px) {
+      .cards-grid-2 { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .section-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .section-box.inner { background: #142030; }
+    .section-box h3 {
+      font-size: 0.8rem; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap;
+    }
+    .hint { font-size: 0.7rem; color: var(--muted); }
+
+    /* Futter-Karten-Buttons */
+    .food-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .food-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      padding: 6px 8px;
+      text-align: left;
+      background: #0e1622;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+    .food-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .food-btn-main { display: flex; flex-direction: column; min-width: 0; }
+    .food-btn-title { font-size: 0.73rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .food-btn-sub { font-size: 0.64rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .action-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+    .action-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .flex-wrap-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .flex-wrap-actions button { flex: 1 1 auto; min-width: 92px; text-align: center; }
+
+    .form-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; font-size: 0.72rem; }
+    .form-row input[type="range"] { flex: 1 1 70px; accent-color: var(--accent); min-width: 55px; }
+
+    /* Right Panel & 5 Tabs */
+    .panel {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+      min-height: 600px;
+      max-height: calc(100vh - 120px);
+    }
+    @media (max-width: 979px) { .panel { max-height: none; } }
+
+    .tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--border); background: #0d141f; }
+    .tab-btn {
+      flex: 1 1 auto; border: none; border-radius: 0; background: transparent;
+      padding: 9px 7px; font-size: 0.73rem; color: var(--muted);
+      border-bottom: 2px solid transparent; white-space: nowrap;
+    }
+    .tab-btn:hover { background: rgba(255, 255, 255, 0.03); color: var(--text); }
+    .tab-btn.active { background: var(--bg-panel); color: var(--accent); border-bottom-color: var(--accent); }
+
+    .tab-content {
+      display: none; padding: 12px; overflow-y: auto; flex: 1;
+      flex-direction: column; gap: 10px; min-width: 0;
+    }
+    .tab-content.active { display: flex; }
+
+    /* Info-Icon & klickbare Faktor-Karten */
+    .info-ico {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 16px; height: 16px; border-radius: 50%;
+      font-size: 0.65rem; font-weight: 700; font-style: normal;
+      color: var(--accent); background: rgba(56, 189, 248, 0.14);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      flex-shrink: 0; cursor: pointer;
+    }
+    .factor-clickable { cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    .factor-clickable:hover { border-color: rgba(56, 189, 248, 0.55) !important; background: var(--bg-card-2); }
+
+    /* Metrics & Bars */
+    .metrics-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 7px; min-width: 0; }
+
+    .metric-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 7px 9px;
+      display: flex; flex-direction: column; gap: 2px; min-width: 0;
+    }
+    .metric-header { display: flex; justify-content: space-between; align-items: center; gap: 4px; font-size: 0.69rem; color: var(--muted); }
+    .metric-header-right { display: inline-flex; align-items: center; gap: 5px; }
+    .metric-val { font-size: 0.89rem; font-weight: 700; }
+    .metric-sub { font-size: 0.65rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .dot.ok { background: var(--ok); box-shadow: 0 0 6px var(--ok); }
+    .dot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+    .dot.danger { background: var(--danger); box-shadow: 0 0 6px var(--danger); }
+
+    .bar-row {
+      display: flex; flex-direction: column; gap: 4px; font-size: 0.74rem;
+      padding: 6px 8px; border-radius: 7px; border: 1px solid transparent;
+      background: rgba(11, 17, 26, 0.45);
+    }
+    .bar-row-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .bar-row-title { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; }
+    .bar-bg { height: 7px; background: #080f18; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.06); }
+    .bar-fill { height: 100%; border-radius: 4px; transition: width 0.2s; }
+    .bar-cause { font-size: 0.67rem; color: var(--muted); }
+
+    /* Bewohner & Steckbrief */
+    .resident-list { display: flex; flex-direction: column; gap: 5px; max-height: 195px; overflow-y: auto; padding-right: 2px; }
+    .resident-item {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 6px 9px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      cursor: pointer;
+    }
+    .resident-item:hover { background: var(--bg-card-2); }
+    .resident-item.selected { border-color: var(--accent); background: rgba(56, 189, 248, 0.1); }
+    .resident-item.sick { border-left: 3px solid var(--danger); }
+    .resident-item.quarantine { border-left: 3px solid var(--purple); }
+
+    .res-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .res-swatch { width: 11px; height: 11px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.3); }
+    .res-name { font-size: 0.77rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .res-meta { font-size: 0.67rem; color: var(--muted); }
+
+    .profile-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 11px;
+      display: flex; flex-direction: column; gap: 9px;
+    }
+    .profile-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .profile-title { font-size: 0.9rem; font-weight: 700; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 999px;
+      font-size: 0.66rem; font-weight: 600; background: var(--bg-card-2); border: 1px solid var(--border);
+    }
+    .badge.ok { background: var(--ok-soft); color: var(--ok); border-color: rgba(52,211,153,0.4); }
+    .badge.warn { background: var(--warn-soft); color: var(--warn); border-color: rgba(251,191,36,0.4); }
+    .badge.danger { background: var(--danger-soft); color: var(--danger); border-color: rgba(248,113,113,0.45); }
+    .badge.purple { background: var(--purple-soft); color: #ddd6fe; border-color: rgba(167,139,250,0.45); }
+
+    .dispo-bar-bg { position: relative; height: 11px; background: #09101a; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+    .dispo-marker { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,0.45); z-index: 2; }
+    .dispo-fill { height: 100%; transition: width 0.2s; }
+
+    .profile-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 0.72rem; }
+    .profile-kv { background: #0d1522; border-radius: 6px; padding: 5px 8px; }
+    .profile-kv span { display: block; font-size: 0.64rem; color: var(--muted); }
+
+    .bio-list {
+      display: flex; flex-direction: column; gap: 3px; max-height: 110px; overflow-y: auto;
+      font-size: 0.7rem; background: #0b121d; border-radius: 6px; padding: 6px 8px; border: 1px solid var(--border);
+    }
+
+    /* Kausalketten & Log */
+    .chain-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--danger);
+      border-radius: var(--radius-sm); padding: 9px 11px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .chain-head { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--muted); }
+    .chain-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    .chain-node { background: #0c1421; border: 1px solid #2b3e58; border-radius: 6px; padding: 3px 7px; font-size: 0.7rem; }
+    .chain-node.cause { border-color: rgba(251, 191, 36, 0.5); color: #fde68a; }
+    .chain-node.stress { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+    .chain-node.outbreak { background: var(--danger-soft); border-color: var(--danger); color: #fff; font-weight: 600; }
+    .chain-arrow { color: var(--muted); font-size: 0.76rem; }
+
+    .log-list { display: flex; flex-direction: column; gap: 5px; max-height: 290px; overflow-y: auto; }
+    .log-entry {
+      background: var(--bg-card); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+      border-radius: 6px; padding: 6px 9px; font-size: 0.73rem;
+    }
+    .log-entry.warn { border-left-color: var(--warn); }
+    .log-entry.danger { border-left-color: var(--danger); }
+    .log-entry.action { border-left-color: var(--ok); }
+    .log-entry.birth { border-left-color: #f472b6; }
+    .log-entry.offline { border-left-color: var(--purple); background: rgba(167, 139, 250, 0.08); }
+    .log-time { font-size: 0.66rem; color: var(--muted); font-weight: 600; margin-bottom: 1px; }
+
+    /* Chart */
+    #chartCanvas {
+      width: 100%; height: 245px; display: block;
+      background: #0a111b; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .chart-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 0.72rem; color: var(--muted); }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 10px; height: 3px; border-radius: 2px; }
+
+    /* Toast & Modals */
+    #toastContainer {
+      position: fixed; bottom: 16px; right: 16px;
+      display: flex; flex-direction: column; gap: 6px; z-index: 160; pointer-events: none;
+    }
+    .toast {
+      background: #142235; border: 1px solid var(--accent); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; font-size: 0.75rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(5, 9, 15, 0.82); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; z-index: 220; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius);
+      max-width: 560px; width: 100%; max-height: 88vh; overflow-y: auto;
+      padding: 18px; display: flex; flex-direction: column; gap: 12px;
+      box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+    }
+    .modal h2 { font-size: 1.02rem; }
+    .modal p { font-size: 0.8rem; color: var(--muted); }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* Wirkungs-Steckbrief Modal */
+    .factor-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .factor-live {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+      padding: 9px 11px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .factor-sec { background: #0a121d; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 5px; }
+    .factor-sec h4 { font-size: 0.75rem; color: var(--accent); text-transform: uppercase; letter-spacing: 0.03em; }
+    .factor-sec ul { padding-left: 16px; font-size: 0.78rem; color: var(--text); display: flex; flex-direction: column; gap: 4px; }
+    .net-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+    .net-chip {
+      background: var(--accent-soft); border: 1px solid rgba(56, 189, 248, 0.4); color: #bae6fd;
+      border-radius: 999px; padding: 4px 10px; font-size: 0.73rem; cursor: pointer;
+    }
+    .net-chip:hover { background: rgba(56, 189, 248, 0.28); color: #fff; }
+
+    /* Mikroskop-Zoom Overlay */
+    .micro-modal {
+      background: #070e17; border: 1px solid #2b425e; border-radius: 16px;
+      max-width: 540px; width: 100%; padding: 18px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+    }
+    .micro-head { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .ocular-wrap {
+      position: relative; width: min(350px, 76vw); height: min(350px, 76vw);
+      border-radius: 50%; overflow: hidden; border: 6px solid #1b2c40;
+      box-shadow: inset 0 0 40px rgba(0,0,0,0.85), 0 0 28px rgba(56, 189, 248, 0.18);
+      background: #081c20;
+    }
+    #microCanvas { width: 100%; height: 100%; display: block; }
+    .ocular-ring {
+      position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+      background: radial-gradient(circle, transparent 62%, rgba(0,0,0,0.68) 100%);
+    }
+    .micro-legend { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; font-size: 0.72rem; color: var(--muted); }
+    .micro-legend div { background: var(--bg-card); padding: 5px 8px; border-radius: 6px; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">🌿</div>
+      <div>
+        <h1>Aquarien-App · Ausbaustufe 5 (Futter &amp; Live-Pflege)</h1>
+        <p>Individuelles Futter mit Physik, animierte Pflegearbeiten &amp; Wirkungsnetz (ⓘ)</p>
+      </div>
+    </div>
+    <div class="header-meta">
+      <div class="pill" id="simClockPill">☀️ Tag 1, 08:00</div>
+      <div class="pill ok clickable" id="stabilityPill" data-factor="stability" title="Klick für Wirkungs-Steckbrief">
+        Stabilität: <strong>95%</strong> <span class="info-ico">i</span>
+      </div>
+      <div class="pill toggle-pill on" id="mercyToggle" title="Rettet sterbende Fische ins Rettungsbecken statt endgültigem Tod">
+        🕊️ Gnade-Modus: <strong id="mercyLabel">AN</strong>
+      </div>
+    </div>
+  </header>
+
+  <!-- Time & Scenario Bar -->
+  <div class="time-bar">
+    <div class="btn-group">
+      <span class="group-label">Tempo:</span>
+      <button data-speed="0">⏸ Pause</button>
+      <button data-speed="1">1×</button>
+      <button data-speed="60" class="active">60×</button>
+      <button data-speed="360">360×</button>
+      <span class="group-label" style="margin-left:4px;">Sprung:</span>
+      <button id="btnJump6h">+6 Std</button>
+      <button id="btnJump1d">+1 Tag</button>
+      <button id="btnJump7d">+7 Tage</button>
+    </div>
+    <div class="btn-group">
+      <span class="group-label">Seed:</span>
+      <input type="number" id="inpSeed" value="42026" style="width:76px;" />
+      <select id="selScenario">
+        <option value="hightech">1. Eingefahrenes Pflanzenbecken</option>
+        <option value="fresh">2. Frisches Becken (Einfahrphase &amp; Braunalgen)</option>
+        <option value="crisis">3. Krisen-Becken (Algen &amp; Stress)</option>
+        <option value="walstad">4. Walstad-Naturbecken (ohne CO₂/Technik)</option>
+      </select>
+      <button id="btnResetScenario" class="primary">Neu starten</button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <main>
+    <!-- Left Column: Canvas + 2x2 Steuerpult -->
+    <div class="left-col">
+      <div class="tank-wrapper">
+        <canvas id="tankCanvas" title="Klick auf Fisch = Steckbrief · Doppelklick = Mikroskop-Zoom"></canvas>
+        <div id="fishTooltip"></div>
+        <div class="tank-overlay-top">
+          <div class="warning-stack" id="warningStack"></div>
+          <div class="tank-hud">
+            <span id="hudLight">💡 Tag</span>
+            <span id="hudTemp">🔥 24.5°C</span>
+            <span id="hudCO2">🫧 CO₂ 20</span>
+            <span id="hudSub">🪨 Nährboden</span>
+          </div>
+        </div>
+        <div class="tank-overlay-bottom">
+          <div class="tank-bottom-left">
+            <button id="btnOpenMicro" class="purple-btn">🔬 Mikroskop-Zoom</button>
+            <div class="care-chip" id="careStatusChip">🧹 Pflege läuft...</div>
+          </div>
+          <div class="quarantine-badge" id="quarantineBadge">
+            🏥 Quarantäne: <strong id="quarantineCount">0</strong>
+          </div>
+        </div>
+      </div>
+
+      <!-- Obere Reihe: Individuelles Futter + Pflege & Gärtnern -->
+      <div class="cards-grid-2">
+        <!-- Karte 1: Individuelles Futter -->
+        <div class="section-box">
+          <h3>
+            <span>🍽️ Individuelles Futter</span>
+            <span class="hint" id="foodModeHint">Klick auf Fisch = Steckbrief</span>
+          </h3>
+          <div class="food-grid" id="foodSelector">
+            <button class="food-btn active" data-food="flakes">
+              <span class="food-btn-main"><span class="food-btn-title">🧡 Flocken</span><span class="food-btn-sub">Oben · Guppy/Neon</span></span>
+              <span class="info-ico" data-factor="food_flakes" title="Wirkungs-Steckbrief">i</span>
+            </button>
+            <button class="food-btn" data-food="wafers">
+              <span class="food-btn-main"><span class="food-btn-title">🟤 Wafer</span><span class="food-btn-sub">Boden · Wels/Schnecke</span></span>
+              <span class="info-ico" data-factor="food_wafers" title="Wirkungs-Steckbrief">i</span>
+            </button>
+            <button class="food-btn" data-food="live">
+              <span class="food-btn-main"><span class="food-btn-title">🦐 Lebendfutter</span><span class="food-btn-sub">Mitte · Stress -</span></span>
+              <span class="info-ico" data-factor="food_live" title="Wirkungs-Steckbrief">i</span>
+            </button>
+            <button class="food-btn" data-food="spirulina">
+              <span class="food-btn-main"><span class="food-btn-title">🟢 Spirulina</span><span class="food-btn-sub">Sinkend · Wenig NH₄</span></span>
+              <span class="info-ico" data-factor="food_spirulina" title="Wirkungs-Steckbrief">i</span>
+            </button>
+          </div>
+          <div class="form-row">
+            <span class="hint">Auto-Ration:</span>
+            <div class="action-grid-3" style="flex:1;">
+              <button data-ration="low">Sparsam</button>
+              <button data-ration="normal" class="active">Normal</button>
+              <button data-ration="high">Reichlich</button>
+            </div>
+          </div>
+          <div class="action-grid-2">
+            <button id="btnFeedNow" class="primary">🍽️ Jetzt füttern</button>
+            <button id="btnToggleClickFeed">👆 Klick-Füttern: AUS</button>
+          </div>
+        </div>
+
+        <!-- Karte 2: Pflege & Gärtnern (animiert) -->
+        <div class="section-box">
+          <h3>🧹 Pflege &amp; Gärtnern (animiert)</h3>
+          <div class="action-grid-2">
+            <button id="btnSiphonMulm">🧹 Mulm absaugen</button>
+            <button id="btnCleanGlass">🧽 Scheibe reinigen</button>
+            <button id="btnWC25">💧 Wasserwechsel 25%</button>
+            <button id="btnWC50">💧 Wasserwechsel 50%</button>
+            <button id="btnTrimPlants" class="ok-btn">✂️ Pflanzen schneiden</button>
+            <button id="btnAddLeaf" class="ok-btn">🍂 Laub zugeben</button>
+          </div>
+          <button id="btnCleanFilter" class="warn-btn">⚙️ Filter reinigen (Strömung +, Bakterien -45%) ⚠️</button>
+        </div>
+      </div>
+
+      <!-- Untere Reihe: Düngung & Technik + Besatz, Medizin & Störungs-Tests -->
+      <div class="cards-grid-2">
+        <!-- Karte 3: Düngung & Technik -->
+        <div class="section-box">
+          <h3>🧪 Düngung &amp; Technik</h3>
+          <div class="action-grid-2">
+            <button id="btnFertNPK" class="ok-btn">🧪 NPK-Dünger</button>
+            <button id="btnFertFe" class="ok-btn">🧪 Eisen-Dünger</button>
+            <button id="btnToggleCO2">CO₂: AN</button>
+            <button id="btnSwapCO2">🔄 CO₂-Flasche</button>
+            <button id="btnToggleAir">Luftsprudler: AUS</button>
+            <button id="btnSubstrateCycle">Boden: Nährboden</button>
+          </div>
+          <div class="form-row">
+            <span>CO₂:</span>
+            <input type="range" id="inpCO2Rate" min="0" max="30" step="2" value="18" />
+            <strong id="lblCO2Rate">18 bpm</strong>
+          </div>
+          <div class="form-row">
+            <span>Licht:</span>
+            <input type="range" id="inpLightHours" min="4" max="14" step="1" value="10" />
+            <strong id="lblLightHours">10h</strong>
+            <span style="margin-left:4px;">Soll-T:</span>
+            <input type="range" id="inpTargetTemp" min="18" max="30" step="0.5" value="24.5" />
+            <strong id="lblTargetTemp">24.5°</strong>
+          </div>
+        </div>
+
+        <!-- Karte 4: Besatz, Medizin & Störungs-Tests -->
+        <div class="section-box">
+          <h3>🐠 Besatz, Medizin &amp; Störungs-Tests</h3>
+          <div class="flex-wrap-actions">
+            <button id="btnAddNeon">+ Neonsalmler</button>
+            <button id="btnAddGuppy">+ Guppy</button>
+            <button id="btnAddCory">+ Panzerwels</button>
+            <button id="btnAddSnail">+ Schnecken</button>
+            <button id="btnMedBroad" class="danger-btn" title="Heilt Ichthyo/Pilze, schädigt aber Bakterien & Schnecken!">💊 Medikament ⚠️</button>
+            <button id="btnHeatCure" class="warn-btn">🌡️ Wärmekur +3°C</button>
+            <button id="btnFaultHeater" class="danger-btn">⚡ Heizstab-Defekt</button>
+            <button id="btnFaultCO2" class="warn-btn">⚡ CO₂-Flasche leer</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Column: 5 Tabs -->
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="tabChem">Wasser &amp; Chemie</button>
+        <button class="tab-btn" data-tab="tabAlgae">Algen &amp; Mikrofauna</button>
+        <button class="tab-btn" data-tab="tabResidents">Bewohner</button>
+        <button class="tab-btn" data-tab="tabChart">Verlauf</button>
+        <button class="tab-btn" data-tab="tabChronik">Chronik &amp; Diagnose</button>
+      </div>
+
+      <!-- TAB 1: Wasser & Chemie -->
+      <div class="tab-content active" id="tabChem">
+        <p class="hint">Tipp: Klicke auf jede Kennzahl oder auf <strong>ⓘ</strong>, um den Wirkungs-Steckbrief zu öffnen.</p>
+        <div class="metrics-grid">
+          <div class="metric-card factor-clickable" data-factor="temp">
+            <div class="metric-header"><span>Temperatur</span><span class="metric-header-right"><span class="dot ok" id="dotTemp"></span><span class="info-ico">i</span></span></div>
+            <div class="metric-val" id="valTemp">24.5 °C</div>
+            <div class="metric-sub" id="subTemp">Soll: 24.5 °C</div>
+          </div>
+          <div class="metric-card factor-clickable" data-factor="ph">
+            <div class="metric-header"><span>pH / KH / GH</span><span class="metric-header-right"><span class="dot ok" id="dotPH"></span><span class="info-ico">i</span></span></div>
+            <div class="metric-val" id="valPH">6.95</div>
+            <div class="metric-sub" id="subKHGH">KH 6° · GH 10°</div>
+          </div>
+          <div class="metric-card factor-clickable" data-factor="o2co2">
+            <div class="metric-header"><span>O₂ / CO₂</span><span class="metric-header-right"><span class="dot ok" id="dotO2"></span><span class="info-ico">i</span></span></div>
+            <div class="metric-val" id="valO2CO2">8.1 / 18</div>
+            <div class="metric-sub" id="subCO2Bottle">CO₂-Flasche: 88%</div>
+          </div>
+          <div class="metric-card factor-clickable" data-factor="nh4">
+            <div class="metric-header"><span>NH₄ (NH₃)</span><span class="metric-header-right"><span class="dot ok" id="dotNH4"></span><span class="info-ico">i</span></span></div>
+            <div class="metric-val" id="valNH4">0.01 mg/L</div>
+            <div class="metric-sub" id="subNH3">NH₃: 0.000 mg/L</div>
+          </div>
+          <div class="metric-card factor-clickable" data-factor="no2">
+            <div class="metric-header"><span>Nitrit (NO₂)</span><span class="metric-header-right"><span class="dot ok" id="dotNO2"></span><span class="info-ico">i</span></span></div>
+            <div class="metric-val" id="valNO2">0.00 mg/L</div>
+            <div class="metric-sub">Giftig &gt; 0.10</div>
+          </div>
+          <div class="metric-card factor-clickable" data-factor="bact">
+            <div class="metric-header"><span>Filterbakterien</span><span class="metric-header-right"><span class="dot ok" id="dotBact"></span><span class="info-ico">i</span></span></div>
+            <div class="metric-val" id="valBact">85%</div>
+            <div class="metric-sub" id="subFlow">Strömung: 88%</div>
+          </div>
+        </div>
+
+        <div class="section-box inner">
+          <h3>
+            <span>Pflanzennährstoffe &amp; Redfield-Verhältnis</span>
+            <span class="badge ok factor-clickable" id="badgeRedfield" data-factor="redfield">NO₃:PO₄ = 15:1 ⓘ</span>
+          </h3>
+          <div class="metrics-grid">
+            <div class="metric-card factor-clickable" data-factor="no3">
+              <div class="metric-header"><span>Nitrat (NO₃)</span><span class="info-ico">i</span></div>
+              <div class="metric-val" id="valNO3">14.0 mg/L</div>
+              <div class="metric-sub">Ziel: 8–20 mg/L</div>
+            </div>
+            <div class="metric-card factor-clickable" data-factor="po4">
+              <div class="metric-header"><span>Phosphat (PO₄)</span><span class="info-ico">i</span></div>
+              <div class="metric-val" id="valPO4">0.85 mg/L</div>
+              <div class="metric-sub">Ziel: 0.3–1.0 mg/L</div>
+            </div>
+            <div class="metric-card factor-clickable" data-factor="fe">
+              <div class="metric-header"><span>Eisen (Fe)</span><span class="info-ico">i</span></div>
+              <div class="metric-val" id="valFe">0.09 mg/L</div>
+              <div class="metric-sub">Ziel: 0.05–0.15</div>
+            </div>
+            <div class="metric-card factor-clickable" data-factor="k">
+              <div class="metric-header"><span>Kalium (K)</span><span class="info-ico">i</span></div>
+              <div class="metric-val" id="valK">10.0 mg/L</div>
+              <div class="metric-sub">Ziel: 5–15 mg/L</div>
+            </div>
+            <div class="metric-card factor-clickable" data-factor="sio2">
+              <div class="metric-header"><span>Silikat (SiO₂)</span><span class="info-ico">i</span></div>
+              <div class="metric-val" id="valSiO2">0.6 mg/L</div>
+              <div class="metric-sub">Braunalgen &gt; 1.5</div>
+            </div>
+            <div class="metric-card factor-clickable" data-factor="humic">
+              <div class="metric-header"><span>Huminstoffe</span><span class="info-ico">i</span></div>
+              <div class="metric-val" id="valHumic">10%</div>
+              <div class="metric-sub" id="subLeaves">Laub: 1 Blatt</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-box inner">
+          <h3>Bodengrund, Mulm &amp; Fäulnis</h3>
+          <div class="bar-row factor-clickable" data-factor="soil">
+            <div class="bar-row-head"><span class="bar-row-title">Nährboden-Reserve (<span id="lblSubType">Nährboden-Mix</span>) <span class="info-ico">i</span></span><strong id="valSubRes">90%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barSubRes" style="width:90%; background:#34d399;"></div></div>
+          </div>
+          <div class="bar-row factor-clickable" data-factor="mulm">
+            <div class="bar-row-head"><span class="bar-row-title">Mulm-Ansammlung <span class="info-ico">i</span></span><strong id="valMulm">6%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barMulm" style="width:6%; background:#d97706;"></div></div>
+          </div>
+          <div class="bar-row factor-clickable" data-factor="rot">
+            <div class="bar-row-head"><span class="bar-row-title">Anaerobe Fäulnisnester <span class="info-ico">i</span></span><strong id="valRot">0%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barRot" style="width:0%; background:#f87171;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: Algen & Mikrofauna -->
+      <div class="tab-content" id="tabAlgae">
+        <div class="section-box inner">
+          <h3>
+            <span>Fünf Algentypen (klicken für Wirkungs-Steckbrief)</span>
+            <button id="btnOpenMicro2" class="purple-btn" style="padding:3px 8px; font-size:0.71rem;">🔬 Mikroskop</button>
+          </h3>
+
+          <div class="bar-row factor-clickable" data-factor="diatom">
+            <div class="bar-row-head"><span class="bar-row-title">Kieselalgen (Braunalgen) <span class="info-ico">i</span></span><strong id="valAlgDia">2%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barAlgDia" style="width:2%; background:#b45309;"></div></div>
+            <div class="bar-cause">Auslöser: Silikat (SiO₂) &amp; neues Becken · Klicke ⓘ für Wirkungsnetz</div>
+          </div>
+
+          <div class="bar-row factor-clickable" data-factor="green">
+            <div class="bar-row-head"><span class="bar-row-title">Grünalgen <span class="info-ico">i</span></span><strong id="valAlgGrn">4%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barAlgGrn" style="width:4%; background:#22c55e;"></div></div>
+            <div class="bar-cause">Auslöser: Zu viel Licht &amp; Nährstoff-Ungleichgewicht · Klicke ⓘ</div>
+          </div>
+
+          <div class="bar-row factor-clickable" data-factor="cyano">
+            <div class="bar-row-head"><span class="bar-row-title">Blaualgen (Cyanobakterien) <span class="info-ico">i</span></span><strong id="valAlgCya">1%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barAlgCya" style="width:1%; background:#06b6d4;"></div></div>
+            <div class="bar-cause">Auslöser: Wenig NO₃, viel PO₄ &amp; geringe Strömung · Klicke ⓘ</div>
+          </div>
+
+          <div class="bar-row factor-clickable" data-factor="bba">
+            <div class="bar-row-head"><span class="bar-row-title">Bartalgen (Pinselalgen) <span class="info-ico">i</span></span><strong id="valAlgBba">1%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barAlgBba" style="width:1%; background:#64748b;"></div></div>
+            <div class="bar-cause">Auslöser: Starke CO₂-Schwankungen &amp; leere Flasche · Klicke ⓘ</div>
+          </div>
+
+          <div class="bar-row factor-clickable" data-factor="suspended">
+            <div class="bar-row-head"><span class="bar-row-title">Schwebealgen (Grünes Wasser) <span class="info-ico">i</span></span><strong id="valAlgSus">3%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barAlgSus" style="width:3%; background:#84cc16;"></div></div>
+            <div class="bar-cause">Auslöser: Nährstoffüberschuss &amp; Licht · Beute für Daphnien!</div>
+          </div>
+        </div>
+
+        <div class="section-box inner">
+          <h3>Mikrofauna-Pools (Räuber-Beute-Dynamik)</h3>
+          <div class="bar-row factor-clickable" data-factor="infusoria">
+            <div class="bar-row-head"><span class="bar-row-title">Infusorien (Jungfischfutter) <span class="info-ico">i</span></span><strong id="valMicInf">44%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barMicInf" style="width:44%; background:#38bdf8;"></div></div>
+          </div>
+          <div class="bar-row factor-clickable" data-factor="rotifers">
+            <div class="bar-row-head"><span class="bar-row-title">Rädertierchen <span class="info-ico">i</span></span><strong id="valMicRot">28%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barMicRot" style="width:28%; background:#a78bfa;"></div></div>
+          </div>
+          <div class="bar-row factor-clickable" data-factor="daphnia">
+            <div class="bar-row-head"><span class="bar-row-title">Daphnien (Wasserflöhe) <span class="info-ico">i</span></span><strong id="valMicDap">26%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barMicDap" style="width:26%; background:#f59e0b;"></div></div>
+          </div>
+          <div class="bar-row factor-clickable" data-factor="cyclops">
+            <div class="bar-row-head"><span class="bar-row-title">Cyclops (Hüpferlinge) <span class="info-ico">i</span></span><strong id="valMicCyc">20%</strong></div>
+            <div class="bar-bg"><div class="bar-fill" id="barMicCyc" style="width:20%; background:#f472b6;"></div></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: Bewohner -->
+      <div class="tab-content" id="tabResidents">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; font-size:0.74rem; color:var(--muted);">
+          <span id="resSummary">Besatz: 0 Fische · 0 Schnecken · 0 Pflanzen</span>
+          <span class="badge purple" id="rescuedBadge" style="display:none;">🕊️ Gerettet: 0</span>
+        </div>
+        <div class="resident-list" id="residentList"></div>
+        <div class="profile-card" id="fishProfile">
+          <p class="hint">Klicke auf einen Fisch im Becken oder in der Liste für Steckbrief, Lieblingsfutter, Stresskonto und Quarantäne.</p>
+        </div>
+      </div>
+
+      <!-- TAB 4: Verlauf -->
+      <div class="tab-content" id="tabChart">
+        <div class="section-box inner">
+          <h3>
+            <span>Zeitverlauf</span>
+            <select id="selChartSet">
+              <option value="nitrogen">Stickstoff &amp; O₂ (NH₄, NO₂, NO₃, O₂)</option>
+              <option value="nutrients">Nährstoffe &amp; CO₂ (PO₄, CO₂, pH)</option>
+              <option value="algaeMicro">Algen &amp; Mikrofauna (Schwebealgen, Daphnien, Cyanos)</option>
+            </select>
+          </h3>
+          <div class="chart-legend" id="chartLegend"></div>
+          <canvas id="chartCanvas"></canvas>
+        </div>
+      </div>
+
+      <!-- TAB 5: Chronik & Diagnose -->
+      <div class="tab-content" id="tabChronik">
+        <div class="section-box inner">
+          <h3>Rückwärts-Kausalketten (Diagnose)</h3>
+          <div id="causalList" style="display:flex; flex-direction:column; gap:7px;"></div>
+        </div>
+
+        <div class="section-box inner" style="flex:1;">
+          <h3>
+            <span>Chronik</span>
+            <div class="btn-group">
+              <button id="btnFishPerspective" class="purple-btn" style="padding:3px 7px; font-size:0.71rem;">🐠 Perspektive: Sachlich</button>
+              <button id="btnClearLog" style="padding:3px 7px; font-size:0.71rem;">Leeren</button>
+            </div>
+          </h3>
+          <div class="log-list" id="logList"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toastContainer"></div>
+
+  <!-- Wirkungs-Steckbrief Modal -->
+  <div class="modal-backdrop" id="factorModal">
+    <div class="modal" id="factorModalBody"></div>
+  </div>
+
+  <!-- Offline Modal -->
+  <div class="modal-backdrop" id="offlineModal">
+    <div class="modal">
+      <h2>Was geschah, während du weg warst</h2>
+      <p id="offlineModalText"></p>
+      <div class="modal-actions">
+        <button class="primary" id="btnCloseOfflineModal">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mikroskop-Zoom Overlay -->
+  <div class="modal-backdrop" id="microModal">
+    <div class="micro-modal">
+      <div class="micro-head">
+        <div>
+          <strong style="font-size:0.94rem;">🔬 Mikroskop-Zoom (200×)</strong>
+          <div class="hint">Live-Blick auf Scheibenbelag, Schwebealgen &amp; Mikrofauna</div>
+        </div>
+        <button id="btnCloseMicro">Schließen ✕</button>
+      </div>
+      <div class="ocular-wrap">
+        <canvas id="microCanvas"></canvas>
+        <div class="ocular-ring"></div>
+      </div>
+      <div class="micro-legend" id="microLegend"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_KEY = "aquarium_oekosystem_stufe5_v1";
+      const TICK_MIN = 10;
+
+      const NAMES_F = ["Lina", "Maja", "Nora", "Kira", "Sora", "Yuki", "Tessa", "Mira", "Luna", "Alma", "Zoe", "Jule", "Nela"];
+      const NAMES_M = ["Milo", "Finn", "Leo", "Oskar", "Kian", "Taro", "Ben", "Emil", "Niko", "Sven", "Rico", "Jona", "Theo"];
+      const CHARACTERS = ["Scheu", "Friedlich", "Dominant", "Gefräßig"];
+      const SUBSTRATES = {
+        gravel: { label: "Kies", top: "#4a4339", bottom: "#27221c" },
+        sand:   { label: "Sand", top: "#9c8967", bottom: "#63543d" },
+        soil:   { label: "Nährboden-Mix", top: "#3b3025", bottom: "#1d1610" }
+      };
+      const SPECIES_META = {
+        guppy: { label: "Guppy", minTemp: 21, maxTemp: 28, sensNo2: 1.0, prefY: 0.27, favFood: "Flocken & Lebendfutter" },
+        neon:  { label: "Neonsalmler", minTemp: 21.5, maxTemp: 26.5, sensNo2: 1.4, prefY: 0.47, favFood: "Lebendfutter & Flocken" },
+        cory:  { label: "Panzerwels", minTemp: 19, maxTemp: 27, sensNo2: 0.75, prefY: 0.81, favFood: "Boden-Wafer & Spirulina" }
+      };
+      const DISEASE_META = {
+        ichthyo: { label: "Ichthyo (Weißpünktchen)", desc: "weiße Pünktchen" },
+        finrot:  { label: "Flossenfäule", desc: "ausgefranste Flossen" },
+        fungus:  { label: "Verpilzung", desc: "wattigen Belag" }
+      };
+
+      // =========================================================
+      // 1. Individuelles Futter: 4 Sorten mit Profil & Physik
+      // =========================================================
+      const FOOD_TYPES = {
+        flakes: {
+          label: "Flockenfutter",
+          icon: "🧡",
+          prefs: { guppy: 1.0, neon: 0.9, cory: 0.3, snail: 0.6 },
+          nutri: 14, stressDelta: -1.5, nh4Waste: 0.014, po4Waste: 0.042, mulmWaste: 0.55,
+          count: 14, colors: ["#f97316", "#facc15", "#ef4444", "#84cc16"]
+        },
+        wafers: {
+          label: "Boden-Wafer",
+          icon: "🟤",
+          prefs: { guppy: 0.45, neon: 0.3, cory: 1.0, snail: 1.0 },
+          nutri: 22, stressDelta: -2.0, nh4Waste: 0.012, po4Waste: 0.028, mulmWaste: 0.95,
+          count: 5, colors: ["#78350f", "#57534e", "#4d7c0f"]
+        },
+        live: {
+          label: "Lebendfutter",
+          icon: "🦐",
+          prefs: { guppy: 1.0, neon: 1.0, cory: 0.75, snail: 0.2 },
+          nutri: 18, stressDelta: -5.5, nh4Waste: 0.002, po4Waste: 0.004, mulmWaste: 0.08,
+          count: 13, colors: ["#fb923c", "#fdba74"]
+        },
+        spirulina: {
+          label: "Spirulina-Chips",
+          icon: "🟢",
+          prefs: { guppy: 0.85, neon: 0.4, cory: 0.8, snail: 0.95 },
+          nutri: 15, stressDelta: -2.5, nh4Waste: 0.003, po4Waste: 0.018, mulmWaste: 0.38,
+          count: 9, colors: ["#16a34a", "#15803d", "#22c55e"]
+        }
+      };
+
+      // =========================================================
+      // 2. Deterministischer PRNG (Mulberry32)
+      // =========================================================
+      function nextRand(st) {
+        let t = (st.rngState += 0x6D2B79F5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      }
+      function pick(st, arr) { return arr[Math.floor(nextRand(st) * arr.length)]; }
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+      // =========================================================
+      // 3. Wirkungs-Steckbriefe (inkl. 4 Futtersorten & alle Faktoren)
+      // =========================================================
+      const FACTORS = {
+        food_flakes: {
+          title: "Flockenfutter (Oberflächenfutter)",
+          live: () => ({ val: "Guppy 100% · Neon 90% · Wels 30%", lvl: "ok", note: "Schwimmt erst oben, weicht auf und trudelt langsam hinab." }),
+          inputs: ["Wird gezielt an der Oberfläche gestreut oder automatisch dosiert."],
+          effects: ["Sehr beliebt bei Guppys und Neonsalmlern.", "Panzerwelse erreichen es kaum, solange es oben schwimmt.", "Liegen gebliebene Reste belasten Wasser mit mittlerem NH₄ und hohem Phosphat (PO₄)."],
+          links: ["po4", "nh4", "food_live", "food_wafers"],
+          actions: ["Sparsam dosieren, sodass innerhalb von 1–2 Minuten alles gefressen ist.", "Für Bodenbewohner zusätzlich Wafer nutzen."]
+        },
+        food_wafers: {
+          title: "Boden-Tabletten / Wafer",
+          live: () => ({ val: "Wels 100% · Schnecke 100% · Guppy 45%", lvl: "ok", note: "Sinkt zügig zu Boden und zerfällt dort in feine Krümel." }),
+          inputs: ["Sinkt direkt in die Bodenzone zu Panzerwelsen und Schnecken."],
+          effects: ["Optimale Versorgung für Panzerwelse, die sonst bei Flockenfutter hungern.", "Bei Überfütterung entsteht gezielt lokaler Mulm am Bodengrund."],
+          links: ["mulm", "rot", "food_spirulina", "food_flakes"],
+          actions: ["Gezielt 1–2 Portionen für Welse & Schnecken geben.", "Überschüssigen Mulm animiert absaugen."]
+        },
+        food_live: {
+          title: "Lebendfutter (Artemia & Daphnien)",
+          live: () => ({ val: "Neon 100% · Guppy 100% · Wels 75%", lvl: "ok", note: "Ruckartige Schwimmbewegung in der mittleren Wasserschicht." }),
+          inputs: ["Lebende Kleinstkrebse bleiben im freien Wasser aktiv, bis sie gefressen werden."],
+          effects: ["Sehr geringe Wasserbelastung (kaum NH₄/PO₄); ein Teil stärkt sogar die Mikrofauna!", "Senkt das Stresskonto deutlich, fördert Vitalität, Farben und Laichbereitschaft."],
+          links: ["stress", "daphnia", "infusoria", "food_flakes"],
+          actions: ["Ideal zur Erholung nach Stress oder um die Zucht (Guppys/Neons) anzuregen."]
+        },
+        food_spirulina: {
+          title: "Spirulina- & Gemüse-Chips",
+          live: () => ({ val: "Guppy 85% · Wels 80% · Schnecke 95%", lvl: "ok", note: "Grüne Plättchen, taumeln mittelrasch zum Bodengrund." }),
+          inputs: ["Pflanzliche Kost mit Algenanteil (Spirulina)."],
+          effects: ["Sehr niedrige Stickstofflast (kaum NH₄), gut für die Verdauung.", "Phosphat steigt nur bei massiver Überfütterung."],
+          links: ["nh4", "po4", "food_wafers", "food_live"],
+          actions: ["Perfekte Ergänzung in eingefahrenen Becken mit hohem Besatz."]
+        },
+        diatom: {
+          title: "Kieselalgen (Braunalgen)",
+          live: st => ({ val: `${Math.round(st.algae.diatom)}%`, lvl: st.algae.diatom < 12 ? "ok" : st.algae.diatom < 30 ? "warn" : "danger", note: "Bräunlicher, samtiger Belag auf Scheiben, Steinen und Blättern." }),
+          inputs: ["Hohes Silikat (SiO₂ > 1,5 mg/L) aus Leitungswasser oder frischem Sand/Kies.", "Frisch eingefahrenes Becken mit noch wenig Biofilm-Konkurrenz."],
+          effects: ["Schirmen Licht ab und bremsen die Photosynthese.", "Verbrauchen dabei langsam das überschüssige Silikat aus dem Wasser.", "Wichtige Nahrungsquelle für Schnecken."],
+          links: ["sio2", "bact", "green", "infusoria"],
+          actions: ["Geduld in der Einfahrphase, Scheibe animiert reinigen, Schnecken einsetzen."]
+        },
+        green: {
+          title: "Grünalgen",
+          live: st => ({ val: `${Math.round(st.algae.green)}%`, lvl: st.algae.green < 15 ? "ok" : st.algae.green < 35 ? "warn" : "danger", note: "Grüne Punkte und feine Fäden an Scheiben und Pflanzen." }),
+          inputs: ["Zu lange Beleuchtungsdauer (> 10 Std/Tag).", "Überschuss an Nitrat/Phosphat bei zu wenig Pflanzenmasse."],
+          effects: ["Konkurrieren direkt mit Wasserpflanzen um Licht und Nährstoffe.", "Belag an der Scheibe trübt die Sicht."],
+          links: ["no3", "po4", "o2co2", "diatom"],
+          actions: ["Beleuchtung auf 8–9 Std senken, Wasserwechsel & Scheibe reinigen."]
+        },
+        cyano: {
+          title: "Blaualgen (Cyanobakterien)",
+          live: st => ({ val: `${Math.round(st.algae.cyano)}%`, lvl: st.algae.cyano < 10 ? "ok" : st.algae.cyano < 25 ? "warn" : "danger", note: "Blaugrüne, schmierige Matten am Bodengrund." }),
+          inputs: ["Niedriges Redfield-Verhältnis (wenig NO₃, viel PO₄).", "Schlechte Strömung / verstopfter Filter & viel Mulm."],
+          effects: ["Überziehen den Bodengrund, ersticken Wurzeln und senken die Stabilität."],
+          links: ["redfield", "no3", "po4", "mulm", "bact"],
+          actions: ["Mulm absaugen, NPK düngen (NO₃ anheben), Filter-Strömung verbessern."]
+        },
+        bba: {
+          title: "Bartalgen (Pinselalgen)",
+          live: st => ({ val: `${Math.round(st.algae.bba)}%`, lvl: st.algae.bba < 10 ? "ok" : st.algae.bba < 25 ? "warn" : "danger", note: "Dunkle Pinselbüschel an Blatträndern." }),
+          inputs: ["Starke CO₂-Schwankungen (leere CO₂-Flasche oder Luftsprudler bei laufendem CO₂)."],
+          effects: ["Setzen sich hartnäckig an Blatträndern fest und stören Pflanzen."],
+          links: ["o2co2", "ph", "green"],
+          actions: ["CO₂ stabil halten, Luftsprudler bei CO₂ ausschalten."]
+        },
+        suspended: {
+          title: "Schwebealgen (Grünes Wasser)",
+          live: st => ({ val: `${Math.round(st.algae.suspended)}%`, lvl: st.algae.suspended < 12 ? "ok" : st.algae.suspended < 30 ? "warn" : "danger", note: "Frei schwimmende Mikroalgen färben das Wasser grünlich." }),
+          inputs: ["Viel Licht + viel Phosphat/Nitrat."],
+          effects: ["Hauptnahrung für Daphnien (Räuber-Beute-Zyklus)!"],
+          links: ["daphnia", "rotifers", "po4", "o2co2"],
+          actions: ["Wasserwechsel (50%) & Daphnien schonen."]
+        },
+        temp: {
+          title: "Wassertemperatur",
+          live: st => ({ val: `${st.temp.toFixed(1)} °C`, lvl: Math.abs(st.temp - st.targetTemp) < 1.5 ? "ok" : "warn", note: `Solltemperatur: ${st.targetTemp.toFixed(1)} °C` }),
+          inputs: ["Heizstab, Raumtemperatur, Störungen oder Wärmekur."],
+          effects: ["Je wärmer, desto weniger O₂ löst sich.", "Temperatursprünge belasten das Stresskonto und lösen Ichthyo aus."],
+          links: ["o2co2", "stress", "nh4"],
+          actions: ["Solltemperatur stabil bei 23–25 °C halten."]
+        },
+        ph: {
+          title: "pH-Wert, KH & GH",
+          live: st => ({ val: `pH ${st.ph.toFixed(2)}`, lvl: st.ph >= 6.2 && st.ph <= 7.6 ? "ok" : "warn", note: `KH ${st.kh.toFixed(1)}° · GH ${st.gh.toFixed(0)}°` }),
+          inputs: ["Gelöstes CO₂, KH-Puffer und Huminstoffe aus Laub."],
+          effects: ["Bei pH > 7,5 entsteht aus NH₄ giftiges Ammoniak (NH₃)!"],
+          links: ["o2co2", "nh4", "humic", "bba"],
+          actions: ["CO₂ gleichmäßig dosieren, Laub zugeben."]
+        },
+        o2co2: {
+          title: "Sauerstoff (O₂) & CO₂",
+          live: st => ({ val: `O₂ ${st.o2.toFixed(1)} · CO₂ ${Math.round(st.co2)} mg/L`, lvl: st.o2 >= 6 ? "ok" : st.o2 >= 5 ? "warn" : "danger", note: `CO₂-Flasche: ${Math.round(st.co2Bottle)}%` }),
+          inputs: ["Tag: Photosynthese (O₂ +, CO₂ -). Nacht: Atmung (O₂ -, CO₂ +)."],
+          effects: ["O₂ < 5 mg/L bedeutet Atemnot; CO₂ fördert Pflanzenwuchs."],
+          links: ["ph", "bba", "temp", "stress"],
+          actions: ["Bei O₂-Mangel Luftsprudler an; CO₂-Flasche rechtzeitig tauschen."]
+        },
+        nh4: {
+          title: "Ammonium (NH₄) & Ammoniak (NH₃)",
+          live: st => ({ val: `${st.nh4.toFixed(2)} mg/L`, lvl: getToxicNH3(st) < 0.015 ? "ok" : "danger", note: `Giftiges NH₃: ${getToxicNH3(st).toFixed(3)} mg/L` }),
+          inputs: ["Fischkot, ungefressenes Futter, Mulm & Fäulnisnester."],
+          effects: ["Wird von Filterbakterien zu NO₂ abgebaut; bei hohem pH hochgiftig als NH₃."],
+          links: ["no2", "bact", "ph", "food_flakes"],
+          actions: ["Sparsam füttern (oder Lebendfutter/Spirulina wählen), Wasserwechsel."]
+        },
+        no2: {
+          title: "Nitrit (NO₂)",
+          live: st => ({ val: `${st.no2.toFixed(2)} mg/L`, lvl: st.no2 < 0.08 ? "ok" : st.no2 < 0.2 ? "warn" : "danger", note: "Ab 0,10 mg/L giftig für Fische (Nitritpeak!)." }),
+          inputs: ["Abbauprodukt von NH₄ bei zu wenigen Filterbakterien."],
+          effects: ["Blockiert Sauerstofftransport im Blut → extremer Stress & Krankheit."],
+          links: ["nh4", "no3", "bact", "stress"],
+          actions: ["Sofortiger 50% Wasserwechsel & Filterbakterien schonen."]
+        },
+        bact: {
+          title: "Filterbakterien & Strömung",
+          live: st => ({ val: `${Math.round((st.bactFilter + st.bactGround) / 2)}%`, lvl: (st.bactFilter + st.bactGround) / 2 >= 50 ? "ok" : "warn", note: `Strömung: ${Math.round(st.filterFlow)}%` }),
+          inputs: ["Wachsen langsam; Filterreinigung (-45%) & Medikamente (-35%) schädigen sie."],
+          effects: ["Wandeln giftiges NH₄ → NO₂ → harmloses NO₃ um."],
+          links: ["nh4", "no2", "cyano", "rot"],
+          actions: ["Filter nur reinigen, wenn die Strömung stark abfällt."]
+        },
+        no3: {
+          title: "Nitrat (NO₃)",
+          live: st => ({ val: `${st.no3.toFixed(1)} mg/L`, lvl: st.no3 >= 5 && st.no3 <= 25 ? "ok" : "warn", note: "Ziel: 8–20 mg/L." }),
+          inputs: ["Endprodukt der Nitrifikation & NPK-Dünger."],
+          effects: ["Wichtiger Pflanzendünger; Mangel bei viel PO₄ fördert Blaualgen."],
+          links: ["redfield", "po4", "cyano", "green"],
+          actions: ["Über NPK-Dünger oder Wasserwechsel balancieren."]
+        },
+        po4: {
+          title: "Phosphat (PO₄)",
+          live: st => ({ val: `${st.po4.toFixed(2)} mg/L`, lvl: st.po4 >= 0.2 && st.po4 <= 1.2 ? "ok" : "warn", note: "Ziel: 0,3–1,0 mg/L." }),
+          inputs: ["Fischfutter (v.a. Flocken), Nährboden & NPK-Dünger."],
+          effects: ["Überschuss treibt Schwebe- und Blaualgen an."],
+          links: ["redfield", "cyano", "suspended", "food_flakes"],
+          actions: ["Mäßig füttern & Wasserwechsel."]
+        },
+        fe: {
+          title: "Eisen (Fe)",
+          live: st => ({ val: `${st.fe.toFixed(2)} mg/L`, lvl: st.fe >= 0.04 && st.fe <= 0.2 ? "ok" : "warn", note: "Ziel: 0,05–0,15 mg/L." }),
+          inputs: ["Eisen-Dünger & Nährboden."],
+          effects: ["Färbt Rotala-Spitzen rötlich; Mangel macht Blätter gelb."],
+          links: ["k", "soil", "green"],
+          actions: ["Gezielt mit Eisen-Dünger nachdosieren."]
+        },
+        k: {
+          title: "Kalium (K)",
+          live: st => ({ val: `${st.k.toFixed(1)} mg/L`, lvl: st.k >= 4 && st.k <= 18 ? "ok" : "warn", note: "Ziel: 5–15 mg/L." }),
+          inputs: ["NPK-Dünger & Nährboden."],
+          effects: ["Stärkt Zellwände der Wasserpflanzen."],
+          links: ["fe", "no3", "soil"],
+          actions: ["Über NPK-Dünger im Zielbereich halten."]
+        },
+        sio2: {
+          title: "Silikat (SiO₂)",
+          live: st => ({ val: `${st.sio2.toFixed(1)} mg/L`, lvl: st.sio2 < 1.5 ? "ok" : "warn", note: "Auslöser für Kieselalgen (> 1,5 mg/L)." }),
+          inputs: ["Leitungswasser & frischer Sand/Kies."],
+          effects: ["Wird von Kieselalgen verbraucht; harmlos für Fische."],
+          links: ["diatom"],
+          actions: ["Abwarten, bis Kieselalgen es abgebaut haben."]
+        },
+        humic: {
+          title: "Huminstoffe (Laub)",
+          live: st => ({ val: `${Math.round(st.humic)}%`, lvl: "ok", note: `${st.leaves} Blätter im Becken.` }),
+          inputs: ["Seemandelbaumblätter & Mangrovenwurzel."],
+          effects: ["Beruhigen Fische (Stress -), hemmen Pilze, färben Wasser leicht bernsteinfarben."],
+          links: ["ph", "stress", "mulm"],
+          actions: ["Laub animiert ins Becken geben."]
+        },
+        redfield: {
+          title: "Redfield-Verhältnis (NO₃ : PO₄)",
+          live: st => { const r = st.no3 / Math.max(0.05, st.po4); return { val: `${r.toFixed(1)} : 1`, lvl: r >= 8 && r <= 20 ? "ok" : r < 5.5 ? "danger" : "warn", note: "Optimum: 10:1 bis 16:1." }; },
+          inputs: ["Verhältnis zwischen Nitrat und Phosphat."],
+          effects: ["Unter 5,5:1 drohen Blaualgen."],
+          links: ["no3", "po4", "cyano", "green"],
+          actions: ["NPK düngen & Futter anpassen."]
+        },
+        soil: {
+          title: "Bodengrund & Nährboden-Reserve",
+          live: st => ({ val: `${Math.round(st.soilReserve)}%`, lvl: "ok", note: `Typ: ${SUBSTRATES[st.substrate].label}` }),
+          inputs: ["Gewählter Bodengrund."],
+          effects: ["Nährboden versorgt Pflanzen mit PO₄, Fe und K."],
+          links: ["fe", "po4", "mulm"],
+          actions: ["Bodengrund wechseln oder Flüssigdünger nutzen."]
+        },
+        mulm: {
+          title: "Mulm-Ansammlung",
+          live: st => ({ val: `${Math.round(st.mulm)}%`, lvl: st.mulm < 35 ? "ok" : st.mulm < 55 ? "warn" : "danger", note: "Organische Flocken am Boden." }),
+          inputs: ["Futterreste (v.a. Wafer/Flocken), Kot, zerfallendes Laub."],
+          effects: ["Wenig Mulm nährt Infusorien; > 42% bei wenig Strömung erzeugt Fäulnisnester!"],
+          links: ["rot", "infusoria", "food_wafers"],
+          actions: ["Mulm animiert absaugen."]
+        },
+        rot: {
+          title: "Anaerobe Fäulnisnester",
+          live: st => ({ val: `${Math.round(st.rotNests)}%`, lvl: st.rotNests < 10 ? "ok" : "danger", note: "Sauerstofffreie Zonen im Boden." }),
+          inputs: ["Viel Mulm bei geringer Filter-Strömung."],
+          effects: ["Setzen giftiges NH₃ frei und zehren O₂."],
+          links: ["mulm", "nh4", "bact", "stress"],
+          actions: ["Mulm absaugen & Strömung erhöhen."]
+        },
+        infusoria: {
+          title: "Infusorien",
+          live: st => ({ val: `${Math.round(st.micro.infusoria)}%`, lvl: "ok", note: "Erstfutter für Jungfische." }),
+          inputs: ["Mulm, Bakterien & Lebendfutter."],
+          effects: ["Nähren Jungfische und Rädertierchen."],
+          links: ["mulm", "rotifers", "food_live"],
+          actions: ["Medikamente vermeiden."]
+        },
+        rotifers: {
+          title: "Rädertierchen",
+          live: st => ({ val: `${Math.round(st.micro.rotifers)}%`, lvl: "ok", note: "Mikroskopische Filtrierer." }),
+          inputs: ["Schwebealgen & Infusorien."],
+          effects: ["Klären Wasser mit auf."],
+          links: ["suspended", "infusoria", "cyclops"],
+          actions: ["Mikrofauna schonen."]
+        },
+        daphnia: {
+          title: "Daphnien (Wasserflöhe)",
+          live: st => ({ val: `${Math.round(st.micro.daphnia)}%`, lvl: "ok", note: "Biologische Algen-Kläranlage." }),
+          inputs: ["Schwebealgen & Lebendfutter."],
+          effects: ["Fressen Schwebealgen und klären grünes Wasser."],
+          links: ["suspended", "food_live"],
+          actions: ["Lebendfutter stärkt den Pool."]
+        },
+        cyclops: {
+          title: "Cyclops (Hüpferlinge)",
+          live: st => ({ val: `${Math.round(st.micro.cyclops)}%`, lvl: "ok", note: "Räuberische Kleinstkrebse." }),
+          inputs: ["Infusorien & Rädertierchen."],
+          effects: ["Lebendfutter-Reserve für Fische."],
+          links: ["infusoria", "rotifers", "daphnia"],
+          actions: ["Im Mikroskop-Zoom beobachten."]
+        },
+        stress: {
+          title: "Stresskonto (Dispokredit)",
+          live: st => { const a = st.fish.filter(f => f.alive && !f.rescued); const avg = a.length ? Math.round(a.reduce((s, f) => s + f.stress, 0) / a.length) : 0; return { val: `Ø ${avg} / 100`, lvl: avg < 45 ? "ok" : avg < 70 ? "warn" : "danger", note: "Ab 70/100 brechen latente Erreger aus!" }; },
+          inputs: ["NO₂, NH₃, O₂-Mangel, Temperatursprünge, Mobbing, Hunger."],
+          effects: ["Löst Krankheiten aus. Lebendfutter & Huminstoffe bauen Stress ab!"],
+          links: ["no2", "temp", "food_live", "humic", "stability"],
+          actions: ["Lebendfutter geben, Laub einlegen, Ursachen beheben."]
+        },
+        stability: {
+          title: "Stabilitätsindex",
+          live: st => ({ val: `${st.stability}%`, lvl: st.stability >= 75 ? "ok" : st.stability >= 45 ? "warn" : "danger", note: "Gesamtpuls des Ökosystems." }),
+          inputs: ["Chemie, CO₂-Stabilität, Fäulnis, Blaualgen & Fisch-Stress."],
+          effects: ["Hohe Stabilität puffert kleine Störungen ab."],
+          links: ["stress", "no2", "o2co2", "redfield"],
+          actions: ["Regelmäßige, ruhige Pflege statt extremer Eingriffe."]
+        }
+      };
+
+      function openFactorModal(key) {
+        const f = FACTORS[key];
+        if (!f) return;
+        const live = f.live(state);
+        const body = document.getElementById("factorModalBody");
+        body.innerHTML = `
+          <div class="factor-head">
+            <div><h2>${f.title}</h2><p>${live.note}</p></div>
+            <button id="btnCloseFactor">✕</button>
+          </div>
+          <div class="factor-live">
+            <span style="font-size:0.78rem; color:var(--muted);">Aktueller Status:</span>
+            <span class="badge ${live.lvl}" style="font-size:0.82rem; padding:4px 11px;">${live.val}</span>
+          </div>
+          <div class="factor-sec"><h4>Was wirkt darauf ein?</h4><ul>${f.inputs.map(x => `<li>${x}</li>`).join("")}</ul></div>
+          <div class="factor-sec"><h4>Wie wirkt es auf das Becken?</h4><ul>${f.effects.map(x => `<li>${x}</li>`).join("")}</ul></div>
+          <div class="factor-sec"><h4>Wirkungsnetz (anklickbar)</h4>
+            <div class="net-chips">${f.links.map(lk => `<button class="net-chip" data-jump="${lk}">${FACTORS[lk]?.title || lk} →</button>`).join("")}</div>
+          </div>
+          <div class="factor-sec"><h4>Was kannst du tun?</h4><ul>${f.actions.map(x => `<li>${x}</li>`).join("")}</ul></div>
+        `;
+        document.getElementById("factorModal").classList.add("open");
+        document.getElementById("btnCloseFactor").addEventListener("click", () => document.getElementById("factorModal").classList.remove("open"));
+        body.querySelectorAll(".net-chip").forEach(ch => ch.addEventListener("click", () => openFactorModal(ch.dataset.jump)));
+      }
+
+      // =========================================================
+      // 4. Szenarien & Initialzustand
+      // =========================================================
+      function createInitialState(seed, scenario) {
+        const numSeed = Math.abs(parseInt(seed, 10) || 42026) >>> 0;
+        const isFresh = scenario === "fresh";
+        const isHigh = scenario === "hightech";
+        const isCrisis = scenario === "crisis";
+        const isWalstad = scenario === "walstad";
+
+        const st = {
+          seed: numSeed, rngState: numSeed, scenario,
+          simMinutes: 8 * 60, lastRealTimestamp: Date.now(),
+          speed: 60, mercyMode: true, fishPerspective: false,
+
+          activeFood: "flakes",
+          autoRation: "normal",
+          clickFeedMode: false,
+
+          lightStart: 8, lightHours: isHigh ? 10 : isCrisis ? 12 : 9,
+          targetTemp: isWalstad ? 22.5 : 24.5,
+          heaterDriftTicks: 0, heaterDriftOffset: 0, heatCureTicks: 0, medTicks: 0,
+
+          co2Enabled: isHigh || isCrisis,
+          co2Rate: isHigh ? 18 : isCrisis ? 14 : 0,
+          co2Bottle: isHigh ? 88 : isCrisis ? 4 : 100,
+          co2Fluctuation: isCrisis ? 36 : 0,
+          airstoneOn: false,
+          filterFlow: isCrisis ? 32 : isWalstad ? 55 : 88,
+
+          substrate: (isHigh || isWalstad) ? "soil" : "gravel",
+          soilReserve: (isHigh || isWalstad) ? 90 : 0,
+          leaves: isWalstad ? 3 : isHigh ? 1 : 0,
+          humic: isWalstad ? 34 : isHigh ? 10 : 0,
+          mulm: isCrisis ? 56 : isWalstad ? 18 : 6,
+          rotNests: isCrisis ? 26 : 0,
+
+          temp: isWalstad ? 22.5 : 24.5, prevTemp: 24.5,
+          kh: isWalstad ? 4.5 : 6.0, gh: isWalstad ? 8.0 : 10.0,
+          o2: isCrisis ? 5.6 : 8.1,
+          co2: isHigh ? 20.0 : isCrisis ? 5.0 : 4.5,
+          ph: 7.0,
+          nh4: isCrisis ? 0.09 : 0.01,
+          no2: isCrisis ? 0.14 : 0.0,
+          no3: isHigh ? 14.0 : isCrisis ? 2.2 : isWalstad ? 10.0 : 4.0,
+          po4: isHigh ? 0.85 : isCrisis ? 2.5 : 0.4,
+          fe: isHigh ? 0.09 : isWalstad ? 0.06 : 0.02,
+          k: isHigh ? 10.0 : 5.0,
+          sio2: isFresh ? 4.4 : 0.6,
+
+          bactFilter: isFresh ? 6 : isCrisis ? 54 : 84,
+          bactGround: isFresh ? 5 : isWalstad ? 88 : isCrisis ? 50 : 78,
+          algae: {
+            diatom: isFresh ? 24 : 2,
+            green: isCrisis ? 22 : 4,
+            cyano: isCrisis ? 34 : 1,
+            bba: isCrisis ? 24 : 1,
+            suspended: isCrisis ? 36 : 3
+          },
+          micro: {
+            infusoria: isFresh ? 12 : 44,
+            rotifers: isFresh ? 6 : 28,
+            daphnia: isHigh ? 26 : isWalstad ? 34 : 16,
+            cyclops: isHigh ? 20 : 12
+          },
+
+          snails: isHigh ? 5 : isCrisis ? 12 : isWalstad ? 6 : 2,
+          stability: isCrisis ? 44 : 94,
+          history: [], causalChains: [], logs: [], warnCooldowns: {},
+          selectedFishId: null, nextId: 1, fish: [], plants: []
+        };
+
+        addPlant(st, "vallisneria", 0.14, true);
+        addPlant(st, "vallisneria", 0.22, true);
+        addPlant(st, "rotala", 0.74, true);
+        addPlant(st, "rotala", 0.82, true);
+        addPlant(st, "anubias", 0.40, true);
+        addPlant(st, "javamoss", 0.56, true);
+        addPlant(st, "frogbit", 0.30, true);
+        addPlant(st, "frogbit", 0.64, true);
+        if (isHigh || isWalstad) {
+          addPlant(st, "vallisneria", 0.18, true);
+          addPlant(st, "rotala", 0.78, true);
+          addPlant(st, "javamoss", 0.48, true);
+        }
+
+        if (isHigh) {
+          addFish(st, "guppy", { sex: "♀", hue: 34, character: "Friedlich" }, true);
+          addFish(st, "guppy", { sex: "♂", hue: 205, character: "Gefräßig" }, true);
+          addFish(st, "neon", { sex: "♂", character: "Scheu" }, true);
+          addFish(st, "neon", { sex: "♀", character: "Friedlich" }, true);
+          addFish(st, "neon", { sex: "♂", character: "Friedlich" }, true);
+          addFish(st, "neon", { sex: "♀", character: "Friedlich" }, true);
+          addFish(st, "cory", { sex: "♀", character: "Friedlich" }, true);
+          addFish(st, "cory", { sex: "♂", character: "Friedlich" }, true);
+          addLog(st, "Pflanzenbecken gestartet. Probiere die 4 Futtersorten & die animierten Pflegearbeiten aus!", "action", "Wir warten schon gespannt auf das nächste Futter.");
+        } else if (isFresh) {
+          addFish(st, "guppy", { sex: "♀", hue: 50 }, true);
+          addFish(st, "guppy", { sex: "♂", hue: 195 }, true);
+          addLog(st, "Frisches Becken gestartet: Hohes Silikat (Braunalgen!) & kaum Filterbakterien.", "warn", "Alles ist neu – die ersten braunen Beläge erscheinen.");
+        } else if (isCrisis) {
+          addFish(st, "neon", { sex: "♀", stress: 64, character: "Scheu" }, true);
+          addFish(st, "neon", { sex: "♂", stress: 60, character: "Friedlich" }, true);
+          addFish(st, "guppy", { sex: "♂", stress: 58, character: "Dominant", hue: 15 }, true);
+          addFish(st, "cory", { sex: "♂", stress: 48, character: "Friedlich" }, true);
+          addLog(st, "Krisen-Becken gestartet: Redfield-Ungleichgewicht, leere CO₂-Flasche & hoher Stress!", "danger", "Das Wasser ist trüb und wir brauchen dringend Pflege.");
+        } else {
+          addFish(st, "guppy", { sex: "♀", hue: 150, character: "Friedlich" }, true);
+          addFish(st, "guppy", { sex: "♂", hue: 28, character: "Friedlich" }, true);
+          addFish(st, "cory", { sex: "♀", character: "Friedlich" }, true);
+          addFish(st, "cory", { sex: "♂", character: "Friedlich" }, true);
+          addLog(st, "Walstad-Naturbecken gestartet: Ohne CO₂-Technik, dicht bepflanzt mit Laub & Mikrofauna.", "action", "Ruhiges, natürliches Licht wie in einem kleinen Teich.");
+        }
+
+        if (st.fish.length) st.selectedFishId = st.fish[0].id;
+        recalcPH(st);
+        recordHistory(st);
+        return st;
+      }
+
+      function addFish(st, species, opts = {}, silent = false) {
+        const alive = st.fish.filter(f => f.alive && !f.rescued).length;
+        if (alive >= 26) { if (!silent) showToast("Maximal 26 Fische im Becken."); return null; }
+        const sex = opts.sex || (nextRand(st) > 0.5 ? "♀" : "♂");
+        const name = opts.name || pick(st, sex === "♀" ? NAMES_F : NAMES_M);
+        const character = opts.character || pick(st, CHARACTERS);
+        const hue = opts.hue !== undefined ? opts.hue : Math.floor(nextRand(st) * 360);
+        const robustness = opts.robustness !== undefined ? opts.robustness : +(0.75 + nextRand(st) * 0.5).toFixed(2);
+        const sizeFactor = opts.sizeFactor !== undefined ? opts.sizeFactor : +(0.9 + nextRand(st) * 0.22).toFixed(2);
+        const meta = SPECIES_META[species];
+        const isBaby = !!opts.isBaby;
+
+        const fish = {
+          id: st.nextId++, name, species, sex,
+          ageDays: isBaby ? 0 : Math.floor(20 + nextRand(st) * 55),
+          size: isBaby ? 0.38 : 1.0,
+          nutrition: opts.nutrition !== undefined ? opts.nutrition : 68,
+          lastMeal: "Noch nichts gefressen",
+          character, genes: { hue, sizeFactor, robustness },
+          generation: opts.generation || 1, parents: opts.parents || "Gründer",
+          stress: opts.stress !== undefined ? opts.stress : 8,
+          stressFactors: [], health: 100, disease: null,
+          quarantine: false, rescued: false, alive: true,
+          reproCooldown: isBaby ? 144 * 5 : Math.floor(nextRand(st) * 90),
+          history: [isBaby ? `${formatSimTime(st.simMinutes)}: Geboren im Javamoos (${opts.parents}).` : `${formatSimTime(st.simMinutes)}: Eingezogen (${character}, Robustheit ${robustness}).`],
+          x: 0.16 + nextRand(st) * 0.68,
+          y: clamp(meta.prefY + (nextRand(st) - 0.5) * 0.14, 0.15, 0.83),
+          vx: (nextRand(st) > 0.5 ? 1 : -1) * (0.04 + nextRand(st) * 0.03),
+          vy: 0, phase: nextRand(st) * Math.PI * 2
+        };
+        st.fish.push(fish);
+        if (!silent) { addLog(st, `${fish.name} (${meta.label}, ${fish.sex}) eingesetzt.`, "action"); showToast(`${fish.name} eingesetzt`); }
+        return fish;
+      }
+
+      function addPlant(st, species, xPos = null, silent = false) {
+        if (st.plants.length >= 18) return;
+        st.plants.push({
+          id: st.nextId++, species,
+          x: xPos !== null ? xPos : 0.12 + nextRand(st) * 0.76,
+          growth: 0.65 + nextRand(st) * 0.25,
+          swayOffset: nextRand(st) * Math.PI * 2
+        });
+      }
+
+      // =========================================================
+      // 5. Chemie & Hilfsfunktionen
+      // =========================================================
+      function formatSimTime(mins) {
+        const day = Math.floor(mins / 1440) + 1, rem = mins % 1440;
+        return `Tag ${day}, ${String(Math.floor(rem / 60)).padStart(2, "0")}:${String(Math.floor(rem % 60)).padStart(2, "0")}`;
+      }
+      function isLightOn(st) {
+        const h = (st.simMinutes % 1440) / 60;
+        return h >= st.lightStart && h < (st.lightStart + st.lightHours);
+      }
+      function recalcPH(st) {
+        const basePH = 6.3 + Math.log10((Math.max(0.5, st.kh) * 3.0) / Math.max(0.5, st.co2));
+        st.ph = +clamp(basePH - st.humic * 0.0045, 5.4, 8.4).toFixed(2);
+      }
+      function getToxicNH3(st) {
+        const pKa = 9.25 - 0.03 * (st.temp - 25);
+        return st.nh4 * (1 / (1 + Math.pow(10, pKa - st.ph)));
+      }
+      function getHidingScore(st) {
+        let s = 0;
+        for (const p of st.plants) s += p.growth * (p.species === "javamoss" ? 16 : p.species === "vallisneria" ? 14 : 10);
+        return Math.min(100, Math.round(s));
+      }
+      function addLog(st, text, type = "info", fishText = null) {
+        st.logs.unshift({ time: formatSimTime(st.simMinutes), text, fishText: fishText || text, type });
+        if (st.logs.length > 140) st.logs.pop();
+      }
+      function warnCooldown(st, key, text, type = "warn", cd = 42) {
+        const tick = Math.floor(st.simMinutes / TICK_MIN);
+        if (tick - (st.warnCooldowns[key] || -9999) >= cd) { st.warnCooldowns[key] = tick; addLog(st, text, type); }
+      }
+      function recordHistory(st) {
+        st.history.push({ t: st.simMinutes, nh4: st.nh4, no2: st.no2, no3: st.no3, po4: st.po4, co2: st.co2, ph: st.ph, o2: st.o2, sus: st.algae.suspended, dap: st.micro.daphnia, cya: st.algae.cyano });
+        if (st.history.length > 120) st.history.shift();
+      }
+
+      // =========================================================
+      // 6. Live-Futter-Partikel & Animierte Pflegearbeiten
+      // =========================================================
+      const foodParticles = [];
+      const snapRings = [];
+      const careParticles = [];
+      let activeCareAnim = null;
+
+      function dropFood(typeKey, dropX = null, dropY = null, silent = false) {
+        const ft = FOOD_TYPES[typeKey] || FOOD_TYPES.flakes;
+        const baseX = dropX !== null ? clamp(dropX, 0.12, 0.88) : 0.25 + Math.random() * 0.5;
+        const baseY = dropY !== null ? clamp(dropY, 0.08, 0.78) : 0.085;
+        for (let i = 0; i < ft.count; i++) {
+          if (foodParticles.length > 75) foodParticles.shift();
+          foodParticles.push({
+            id: Math.random(),
+            type: typeKey,
+            x: clamp(baseX + (Math.random() - 0.5) * 0.16, 0.07, 0.93),
+            y: clamp(baseY + (Math.random() - 0.5) * 0.03, 0.08, 0.84),
+            vx: (Math.random() - 0.5) * 0.03,
+            vy: typeKey === "wafers" ? 0.14 : typeKey === "spirulina" ? 0.065 : typeKey === "flakes" ? 0.006 : (Math.random() - 0.5) * 0.03,
+            age: 0,
+            maxAge: typeKey === "live" ? 22 : 16,
+            size: typeKey === "wafers" ? 4.4 : typeKey === "spirulina" ? 3.5 : typeKey === "flakes" ? 3.2 : 2.3,
+            color: ft.colors[i % ft.colors.length],
+            settled: false,
+            eaten: false
+          });
+        }
+        if (!silent) {
+          addLog(state, `${ft.icon} ${ft.label} gefüttert.`, "action", `Lecker – ${ft.label} treibt ins Wasser!`);
+          showToast(`${ft.icon} ${ft.label} gestreut`);
+        }
+      }
+
+      function updateFoodParticles(dt) {
+        const surfY = getEffectiveSurfNorm();
+        for (let i = foodParticles.length - 1; i >= 0; i--) {
+          const p = foodParticles[i];
+          p.age += dt;
+          if (p.eaten) { foodParticles.splice(i, 1); continue; }
+
+          if (p.type === "flakes") {
+            if (p.age > 2.2) p.vy = 0.022;
+            p.vx += (Math.sin(p.age * 3 + p.id * 10) * 0.015 - p.vx) * dt * 2;
+          } else if (p.type === "wafers") {
+            p.vy = p.settled ? 0 : 0.18;
+            p.vx *= 0.9;
+          } else if (p.type === "live") {
+            if (Math.random() < 0.09) {
+              p.vx = (Math.random() - 0.5) * 0.085;
+              p.vy = (Math.random() - 0.5) * 0.065;
+            }
+            if (p.y < surfY + 0.08) p.vy += 0.04;
+            if (p.y > 0.78) p.vy -= 0.04;
+          } else if (p.type === "spirulina") {
+            p.vy = p.settled ? 0 : 0.065;
+            p.vx = Math.sin(p.age * 4 + p.id * 8) * 0.02;
+          }
+
+          if (!p.settled) {
+            p.x = clamp(p.x + p.vx * dt, 0.06, 0.94);
+            p.y = clamp(p.y + p.vy * dt, surfY + 0.01, 0.86);
+            if (p.y >= 0.855 && p.type !== "live") { p.settled = true; p.y = 0.86; p.vx = 0; p.vy = 0; }
+          }
+
+          // Zerfall / Mikrofauna-Effekt bei abgelaufenen Partikeln
+          if (p.age >= p.maxAge) {
+            const ft = FOOD_TYPES[p.type];
+            if (p.type === "live") {
+              state.micro.daphnia = clamp(state.micro.daphnia + 0.6, 0, 100);
+              state.micro.infusoria = clamp(state.micro.infusoria + 0.4, 0, 100);
+            } else {
+              state.nh4 += ft.nh4Waste;
+              state.po4 = clamp(state.po4 + ft.po4Waste, 0.01, 6.0);
+              state.mulm = clamp(state.mulm + ft.mulmWaste, 0, 100);
+              if (state.snails > 0 && ft.prefs.snail >= 0.8 && Math.random() < 0.12) state.snails = Math.min(60, state.snails + 1);
+            }
+            foodParticles.splice(i, 1);
+          }
+        }
+
+        for (let i = snapRings.length - 1; i >= 0; i--) {
+          snapRings[i].r += 28 * dt;
+          snapRings[i].a -= 1.8 * dt;
+          if (snapRings[i].a <= 0) snapRings.splice(i, 1);
+        }
+      }
+
+      // Pflege-Animation starten
+      function startCareAnimation(type, label, duration, opts = {}, onComplete = null) {
+        activeCareAnim = { type, label, duration, elapsed: 0, opts, onComplete, appliedMid: false };
+        const chip = document.getElementById("careStatusChip");
+        chip.textContent = label;
+        chip.classList.add("visible");
+      }
+
+      function getEffectiveSurfNorm() {
+        if (!activeCareAnim || activeCareAnim.type !== "waterchange") return 0.075;
+        const p = activeCareAnim.elapsed / activeCareAnim.duration;
+        const maxDrop = activeCareAnim.opts.amount >= 0.5 ? 0.34 : 0.21;
+        const drop = p < 0.48 ? (p / 0.48) * maxDrop : (1 - (p - 0.48) / 0.52) * maxDrop;
+        return 0.075 + Math.max(0, drop);
+      }
+
+      function updateCareAnimation(dt) {
+        if (activeCareAnim) {
+          activeCareAnim.elapsed += dt;
+          const p = Math.min(1, activeCareAnim.elapsed / activeCareAnim.duration);
+
+          // Partikel für laufende Pflege erzeugen
+          if (activeCareAnim.type === "siphon" && Math.random() < 0.55) {
+            const gx = 0.12 + p * 0.76;
+            careParticles.push({ kind: "mulmUp", x: gx + (Math.random() - 0.5) * 0.03, y: 0.85, vy: -0.28 - Math.random() * 0.14, a: 0.85, r: 2.2 });
+          } else if (activeCareAnim.type === "glass" && Math.random() < 0.35) {
+            const gx = 0.08 + p * 0.84;
+            const gy = 0.15 + ((Math.sin(p * Math.PI * 5) + 1) * 0.32);
+            careParticles.push({ kind: "flake", x: gx, y: gy, vx: (Math.random() - 0.5) * 0.03, vy: 0.03, a: 0.75, r: 2.0 });
+          } else if (activeCareAnim.type === "trim" && Math.random() < 0.24) {
+            const tx = p < 0.5 ? 0.18 : 0.78;
+            careParticles.push({ kind: "leafCut", x: tx + (Math.random() - 0.5) * 0.07, y: 0.36, vx: (Math.random() - 0.5) * 0.02, vy: -0.09, a: 0.9, r: 4 });
+          } else if (activeCareAnim.type === "filter" && p < 0.5 && Math.random() < 0.45) {
+            careParticles.push({ kind: "cloud", x: 0.09 + Math.random() * 0.08, y: 0.16 + Math.random() * 0.06, vx: 0.07 + Math.random() * 0.05, vy: 0.02, a: 0.5, r: 7 + Math.random() * 6 });
+          } else if (activeCareAnim.type === "drops" && p > 0.25 && Math.random() < 0.35) {
+            careParticles.push({ kind: "streak", x: 0.42 + (p - 0.25) * 0.35, y: 0.15 + Math.random() * 0.15, vx: 0.09, vy: 0.02, a: 0.55, r: 6, col: activeCareAnim.opts.color });
+          }
+
+          if (p >= 0.5 && !activeCareAnim.appliedMid) {
+            activeCareAnim.appliedMid = true;
+            if (activeCareAnim.onComplete) activeCareAnim.onComplete();
+          }
+          if (p >= 1) {
+            activeCareAnim = null;
+            document.getElementById("careStatusChip").classList.remove("visible");
+          }
+        }
+
+        for (let i = careParticles.length - 1; i >= 0; i--) {
+          const cp = careParticles[i];
+          cp.x += (cp.vx || 0) * dt;
+          cp.y += (cp.vy || 0) * dt;
+          cp.a -= (cp.kind === "mulmUp" ? 0.9 : 0.45) * dt;
+          if (cp.a <= 0 || cp.y < 0.06) careParticles.splice(i, 1);
+        }
+      }
+
+      // =========================================================
+      // 7. Deterministische Tick-Engine
+      // =========================================================
+      function stepTick(st, mult = 1) {
+        st.simMinutes += TICK_MIN * mult;
+        const hour = (st.simMinutes % 1440) / 60;
+        const lightOn = isLightOn(st);
+        const mainFish = st.fish.filter(f => f.alive && !f.rescued && !f.quarantine);
+        const quarFish = st.fish.filter(f => f.alive && !f.rescued && f.quarantine);
+        const hiding = getHidingScore(st);
+
+        // Automatische Tagesration (um 09:00 und bei Normal/Reichlich auch 18:00)
+        const minOfDay = st.simMinutes % 1440;
+        if (mult === 1 && (minOfDay === 9 * 60 || (st.autoRation !== "low" && minOfDay === 18 * 60))) {
+          dropFood(st.activeFood, null, null, true);
+          if (st.autoRation === "high") dropFood(st.activeFood, null, null, true);
+        }
+
+        // Temperatur
+        st.prevTemp = st.temp;
+        if (st.heatCureTicks > 0) st.heatCureTicks = Math.max(0, st.heatCureTicks - mult);
+        if (st.medTicks > 0) st.medTicks = Math.max(0, st.medTicks - mult);
+        const roomTemp = 20.5 + Math.sin(((hour - 9) / 24) * Math.PI * 2) * 1.1;
+        if (st.heaterDriftTicks > 0) {
+          st.heaterDriftTicks = Math.max(0, st.heaterDriftTicks - mult);
+          if (st.heaterDriftTicks === 0) { st.heaterDriftOffset = 0; addLog(st, "Heizstab arbeitet wieder normal.", "info"); }
+        } else if (nextRand(st) < 0.001 * mult) {
+          st.heaterDriftTicks = 24 + Math.floor(nextRand(st) * 24);
+          st.heaterDriftOffset = nextRand(st) > 0.45 ? -3.5 : 2.8;
+          addLog(st, `Heizstab-Thermostat ${st.heaterDriftOffset < 0 ? "fällt aus" : "klemmt"}.`, "warn");
+        }
+        const effTarget = st.targetTemp + (st.heatCureTicks > 0 ? 3.0 : 0) + st.heaterDriftOffset;
+        st.temp += (roomTemp - st.temp) * 0.018 * mult;
+        if (st.temp < effTarget) st.temp += Math.min(0.24 * mult, (effTarget - st.temp) * 0.25);
+        st.temp = clamp(st.temp, 15, 34);
+        const tempJump = Math.abs(st.temp - st.prevTemp);
+
+        // CO2 & Belüftung
+        const prevCO2 = st.co2;
+        if (st.co2Enabled && st.co2Bottle > 0 && st.co2Rate > 0) {
+          st.co2 += (st.co2Rate / 16) * 0.55 * mult;
+          st.co2Bottle = Math.max(0, st.co2Bottle - (st.co2Rate * 0.0022 * mult));
+          if (st.co2Bottle <= 0) { st.co2Fluctuation = Math.min(100, st.co2Fluctuation + 35); addLog(st, "CO₂-Flasche ist leer! pH-Sprung & Bartalgen-Risiko.", "danger"); }
+        }
+        if (st.airstoneOn) {
+          st.co2 = Math.max(1.8, st.co2 - (st.co2 - 2.0) * 0.14 * mult);
+          st.o2 += (9.0 - st.o2) * 0.12 * mult;
+          if (st.co2Enabled) st.co2Fluctuation = Math.min(100, st.co2Fluctuation + 0.6 * mult);
+        } else {
+          st.co2 += (3.5 - st.co2) * 0.025 * mult;
+        }
+
+        // Mulm, Fäulnis, Laub, Nährboden
+        st.mulm = clamp(st.mulm + mainFish.length * 0.011 * mult - st.snails * 0.008 * mult, 0, 100);
+        st.filterFlow = clamp(st.filterFlow - (0.01 + st.mulm * 0.0008) * mult, 15, 100);
+        if (st.mulm > 42 && st.filterFlow < 55) {
+          st.rotNests = clamp(st.rotNests + 0.22 * mult, 0, 100);
+          warnCooldown(st, "rot", "Fäulnisnester im Bodengrund! Viel Mulm bei geringer Strömung.", "danger");
+        } else st.rotNests = clamp(st.rotNests - 0.12 * mult, 0, 100);
+
+        if (st.leaves > 0) {
+          st.humic = clamp(st.humic + st.leaves * 0.06 * mult, 0, 100);
+          if (nextRand(st) < 0.0008 * st.leaves * mult) { st.leaves = Math.max(0, st.leaves - 1); st.mulm = Math.min(100, st.mulm + 3); }
+        } else st.humic = Math.max(0, st.humic - 0.02 * mult);
+
+        if (st.substrate === "soil" && st.soilReserve > 0) {
+          st.po4 = Math.min(4.0, st.po4 + 0.002 * mult);
+          st.fe = Math.min(0.5, st.fe + 0.00045 * mult);
+          st.k = Math.min(25, st.k + 0.011 * mult);
+          st.soilReserve = Math.max(0, st.soilReserve - 0.0022 * mult);
+        }
+
+        // Stickstoffkreislauf
+        st.nh4 += (mainFish.length * 0.0036 + st.mulm * 0.0004 + st.rotNests * 0.003) * mult;
+        st.po4 = clamp(st.po4 + mainFish.length * 0.0005 * mult, 0.01, 6.0);
+        const bactPow = (st.bactFilter * 0.75 + st.bactGround * 0.25) / 100;
+        if (st.nh4 > 0.02) st.bactFilter = Math.min(100, st.bactFilter + 0.13 * mult);
+        if (st.no2 > 0.02) st.bactGround = Math.min(100, st.bactGround + 0.10 * mult);
+        const nh4Conv = Math.min(st.nh4, bactPow * 0.095 * mult);
+        st.nh4 = Math.max(0, st.nh4 - nh4Conv); st.no2 += nh4Conv;
+        const no2Conv = Math.min(st.no2, (st.bactGround / 100) * 0.09 * mult);
+        st.no2 = Math.max(0, st.no2 - no2Conv); st.no3 += no2Conv * 1.3;
+
+        // Pflanzen, O2, CO2
+        let plantMass = 0;
+        const fertFactor = clamp(Math.min(st.no3 / 6, st.po4 / 0.25, st.fe / 0.03, st.k / 3, st.co2 / 6), 0.15, 1.3);
+        for (const p of st.plants) {
+          const sp = (p.species === "vallisneria" || p.species === "rotala") ? 1.3 : 0.75;
+          if (lightOn) {
+            p.growth = clamp(p.growth + 0.0012 * sp * fertFactor * mult, 0.25, 1.0);
+            st.no3 = Math.max(0.2, st.no3 - 0.013 * sp * p.growth * fertFactor * mult);
+            st.po4 = Math.max(0.02, st.po4 - 0.0009 * sp * p.growth * fertFactor * mult);
+            st.fe  = Math.max(0.0, st.fe - 0.00015 * sp * p.growth * fertFactor * mult);
+            st.k   = Math.max(0.5, st.k - 0.007 * sp * p.growth * fertFactor * mult);
+            st.co2 = Math.max(1.2, st.co2 - 0.05 * sp * p.growth * mult);
+          } else {
+            st.co2 = Math.min(40, st.co2 + 0.028 * sp * p.growth * mult);
+          }
+          plantMass += p.growth * sp;
+        }
+        const co2Delta = Math.abs(st.co2 - prevCO2);
+        st.co2Fluctuation = clamp(st.co2Fluctuation + (co2Delta > 1.2 ? co2Delta * 4 : -0.15 * mult), 0, 100);
+        recalcPH(st);
+
+        const o2Sat = Math.max(6.0, 9.2 - (st.temp - 18) * 0.15);
+        st.o2 += (o2Sat - st.o2) * 0.07 * mult;
+        st.o2 += (lightOn ? plantMass * 0.028 : -plantMass * 0.02) * mult;
+        st.o2 -= (mainFish.length * 0.024 + st.mulm * 0.002 + st.rotNests * 0.008) * mult;
+        st.o2 = clamp(st.o2, 0.6, 11.5);
+
+        // 5 Algentypen
+        const redfield = st.no3 / Math.max(0.05, st.po4);
+        const comp = Math.max(0.25, 1 - plantMass * 0.06);
+        const snailGraze = st.snails * 0.006 * mult;
+
+        if (st.sio2 > 1.4 && lightOn) {
+          st.algae.diatom = clamp(st.algae.diatom + 0.18 * (st.sio2 - 1.2) * mult - snailGraze, 0, 100);
+          st.sio2 = Math.max(0.2, st.sio2 - 0.008 * mult);
+        } else st.algae.diatom = clamp(st.algae.diatom - 0.05 * mult - snailGraze, 0, 100);
+
+        if (lightOn) st.algae.green = clamp(st.algae.green + (0.03 + Math.max(0, st.lightHours - 9) * 0.04 + (st.no3 > 22 ? 0.06 : 0)) * comp * mult - snailGraze, 0, 100);
+
+        if (redfield < 5.5 && st.po4 > 0.8 && st.filterFlow < 65) {
+          st.algae.cyano = clamp(st.algae.cyano + 0.22 * mult, 0, 100);
+          warnCooldown(st, "cyano", `Blaualgen-Risiko! Redfield ${redfield.toFixed(1)}:1 & geringe Strömung.`, "warn");
+        } else st.algae.cyano = clamp(st.algae.cyano - 0.08 * mult, 0, 100);
+
+        if (st.co2Fluctuation > 18) st.algae.bba = clamp(st.algae.bba + 0.15 * (st.co2Fluctuation / 25) * mult, 0, 100);
+        else st.algae.bba = clamp(st.algae.bba - 0.04 * mult, 0, 100);
+
+        const susGrowth = lightOn ? (0.04 + Math.max(0, st.po4 - 0.6) * 0.12 + Math.max(0, st.no3 - 15) * 0.008) * comp : -0.02;
+        const daphniaEat = (st.micro.daphnia / 100) * 0.34 + (st.micro.rotifers / 100) * 0.08;
+        st.algae.suspended = clamp(st.algae.suspended + (susGrowth - daphniaEat) * mult, 0, 100);
+
+        // 4 Mikrofauna-Pools
+        const medDmg = st.medTicks > 0 ? 0.65 * mult : 0;
+        const fishPred = mainFish.length * 0.015 * mult;
+        st.micro.infusoria = clamp(st.micro.infusoria + (st.mulm * 0.012 + st.bactGround * 0.003 - st.micro.rotifers * 0.004 - st.micro.cyclops * 0.005 - 0.05) * mult - medDmg, 2, 100);
+        st.micro.rotifers = clamp(st.micro.rotifers + (st.algae.suspended * 0.008 + st.micro.infusoria * 0.006 - st.micro.cyclops * 0.005 - 0.08) * mult - medDmg, 1, 100);
+        st.micro.daphnia = clamp(st.micro.daphnia + (st.algae.suspended * 0.018 - 0.14) * mult - fishPred - medDmg * 1.4, 2, 100);
+        st.micro.cyclops = clamp(st.micro.cyclops + ((st.micro.infusoria + st.micro.rotifers) * 0.004 - 0.10) * mult - fishPred * 0.8 - medDmg, 2, 100);
+
+        // Fische: Stress, Krankheit, Heilung
+        const toxicNH3 = getToxicNH3(st);
+        const dominants = mainFish.filter(f => f.character === "Dominant").length;
+        const sickMain = mainFish.filter(f => f.disease);
+        for (const f of mainFish) {
+          f.ageDays += (TICK_MIN * mult) / 1440;
+          if (f.size < 1.0) { f.size = Math.min(1.0, f.size + 0.0018 * mult); if (st.micro.infusoria > 15) f.nutrition = Math.min(100, f.nutrition + 0.18 * mult); }
+          f.nutrition = Math.max(0, f.nutrition - 0.11 * mult);
+          if (f.reproCooldown > 0) f.reproCooldown = Math.max(0, f.reproCooldown - mult);
+
+          const meta = SPECIES_META[f.species], factors = [];
+          let delta = -0.40 - (hiding >= 45 ? 0.14 : 0) - (st.humic >= 18 ? 0.18 : 0);
+          if (st.temp < meta.minTemp) { const p = (meta.minTemp - st.temp) * 0.55; delta += p; factors.push({ key: "cold", label: `Zu kalt (${st.temp.toFixed(1)}°C)`, val: p }); }
+          if (tempJump > 0.35) { delta += 1.1; factors.push({ key: "tempjump", label: "Temperatursprung", val: 1.1 }); }
+          if (st.no2 > 0.1) { const p = st.no2 * 4.0 * meta.sensNo2; delta += p; factors.push({ key: "no2", label: `Nitrit (${st.no2.toFixed(2)} mg/L)`, val: p }); }
+          if (toxicNH3 > 0.015) { const p = toxicNH3 * 35; delta += p; factors.push({ key: "nh3", label: `NH₃ (${toxicNH3.toFixed(3)} mg/L)`, val: p }); }
+          if (st.o2 < 5.0) { const p = (5.0 - st.o2) * 1.4; delta += p; factors.push({ key: "o2", label: `O₂-Mangel (${st.o2.toFixed(1)})`, val: p }); }
+          if (st.co2Fluctuation > 25) { delta += 0.55; factors.push({ key: "co2", label: "CO₂-/pH-Schwankung", val: 0.55 }); }
+          if (st.rotNests > 20) { delta += 0.45; factors.push({ key: "rot", label: "Fäulnisnester", val: 0.45 }); }
+          if (dominants > 0 && f.character !== "Dominant" && hiding < 45) { delta += 0.4; factors.push({ key: "mobbing", label: "Mobbing", val: 0.4 }); }
+          if (f.nutrition < 25) { delta += 0.4; factors.push({ key: "hunger", label: "Hunger", val: 0.4 }); }
+
+          if (delta > 0) delta /= f.genes.robustness;
+          f.stress = clamp(f.stress + delta * mult, 0, 100);
+          f.stressFactors = factors;
+
+          if (!f.disease && f.stress > 70 && nextRand(st) < (0.012 + (f.stress - 70) * 0.0014) * mult) {
+            triggerDisease(st, f, factors, sickMain.length > 0);
+          }
+          if (f.disease) {
+            let heal = (st.medTicks > 0 && (f.disease.type === "ichthyo" || f.disease.type === "fungus") ? 0.55 : 0) + (st.heatCureTicks > 0 && f.disease.type === "ichthyo" ? 0.32 : 0) + (st.humic > 25 ? 0.14 : 0) + (f.stress < 35 ? 0.14 : 0);
+            if (heal > 0.2) {
+              f.disease.severity -= heal * mult;
+              if (f.disease.severity <= 0) { const lbl = DISEASE_META[f.disease.type].label; f.disease = null; f.history.unshift(`${formatSimTime(st.simMinutes)}: Von ${lbl} geheilt.`); addLog(st, `${f.name} ist von ${lbl} genesen!`, "action"); }
+            } else { f.disease.severity = Math.min(100, f.disease.severity + 0.15 * mult); f.health -= 0.13 * (f.disease.severity / 50) * mult; }
+          } else if (f.stress < 45) f.health = Math.min(100, f.health + 0.12 * mult);
+
+          if (f.health <= 0) {
+            if (st.mercyMode) { f.rescued = true; f.quarantine = false; f.health = 45; addLog(st, `Gnade-Modus: ${f.name} ins Rettungsbecken gerettet.`, "warn"); }
+            else { f.alive = false; st.nh4 += 0.25; addLog(st, `${f.name} ist verstorben.`, "danger"); }
+          }
+        }
+
+        for (const f of quarFish) {
+          f.ageDays += (TICK_MIN * mult) / 1440;
+          f.stress = Math.max(0, f.stress - 0.85 * mult);
+          if (f.disease) {
+            f.disease.severity -= 0.42 * mult;
+            if (f.disease.severity <= 0) { const lbl = DISEASE_META[f.disease.type].label; f.disease = null; addLog(st, `${f.name} in Quarantäne geheilt.`, "action"); }
+          } else f.health = Math.min(100, f.health + 0.35 * mult);
+        }
+
+        if (st.simMinutes % 120 === 0 && mainFish.length < 22) checkReproduction(st, mainFish, hiding);
+        if (st.simMinutes % 30 === 0) recordHistory(st);
+        st.stability = computeStability(st);
+      }
+
+      function triggerDisease(st, fish, factors, contagion) {
+        const type = factors.some(x => x.key === "cold" || x.key === "tempjump" || x.key === "co2") ? "ichthyo" : nextRand(st) > 0.45 ? "finrot" : "fungus";
+        fish.disease = { type, severity: 35 };
+        const dMeta = DISEASE_META[type], steps = [];
+        if (st.co2Bottle <= 0 && st.co2Enabled) steps.push({ text: "CO₂-Flasche leer → pH-Sprung", cls: "cause" });
+        else if (st.heaterDriftTicks > 0) steps.push({ text: `Heizstab-Störung (${st.temp.toFixed(1)}°C)`, cls: "cause" });
+        else if (factors.length) steps.push({ text: [...factors].sort((a, b) => b.val - a.val)[0].label, cls: "cause" });
+        else steps.push({ text: "Anhaltender Stress", cls: "cause" });
+        if (contagion) steps.push({ text: "Ansteckung im Hauptbecken", cls: "cause" });
+        steps.push({ text: `Stresskonto überzogen (${Math.round(fish.stress)}/100)`, cls: "stress" });
+        steps.push({ text: `${dMeta.label} bei "${fish.name}"`, cls: "outbreak" });
+        st.causalChains.unshift({ time: formatSimTime(st.simMinutes), disease: dMeta.label, steps });
+        if (st.causalChains.length > 20) st.causalChains.pop();
+        fish.history.unshift(`${formatSimTime(st.simMinutes)}: Erkrankt an ${dMeta.label}.`);
+        addLog(st, `Krankheitsausbruch: ${fish.name} zeigt ${dMeta.label}!`, "danger", `${fish.name} hat ${dMeta.desc} bekommen.`);
+      }
+
+      function checkReproduction(st, mainFish, hiding) {
+        for (const sp of ["guppy", "neon", "cory"]) {
+          const fems = mainFish.filter(f => f.species === sp && f.sex === "♀" && f.size >= 0.9 && !f.disease && f.stress < 35 && f.reproCooldown === 0);
+          const mals = mainFish.filter(f => f.species === sp && f.sex === "♂" && f.size >= 0.9 && !f.disease && f.stress < 40);
+          if (!fems.length || !mals.length) continue;
+          if (nextRand(st) < (sp === "guppy" ? 0.22 : 0.05)) {
+            const mom = fems[0], dad = mals[0]; mom.reproCooldown = 144 * 5;
+            if (nextRand(st) > Math.min(0.95, 0.15 + hiding * 0.009)) { addLog(st, `Nachwuchs von ${mom.name} wurde mangels Verstecken gefressen.`, "warn"); return; }
+            const baby = addFish(st, sp, { isBaby: true, hue: Math.round(((mom.genes.hue + dad.genes.hue) / 2 + (nextRand(st) - 0.5) * 35 + 360) % 360), robustness: +clamp((mom.genes.robustness + dad.genes.robustness) / 2 + (nextRand(st) - 0.5) * 0.12, 0.6, 1.4).toFixed(2), generation: Math.max(mom.generation, dad.generation) + 1, parents: `${mom.name} × ${dad.name}` }, true);
+            if (baby) addLog(st, `Nachwuchs! ${baby.name} (${SPECIES_META[sp].label}, Gen. ${baby.generation}) geboren.`, "birth");
+            return;
+          }
+        }
+      }
+
+      function computeStability(st) {
+        let s = 100;
+        if (st.no2 > 0.05) s -= Math.min(35, st.no2 * 80);
+        if (getToxicNH3(st) > 0.01) s -= 20;
+        if (st.o2 < 5.5) s -= (5.5 - st.o2) * 12;
+        if (st.co2Fluctuation > 20) s -= 12;
+        if (st.rotNests > 15) s -= 12;
+        if (st.algae.cyano > 20) s -= 10;
+        const alive = st.fish.filter(f => f.alive && !f.rescued && !f.quarantine);
+        s -= (alive.length ? alive.reduce((a, f) => a + f.stress, 0) / alive.length : 0) * 0.25;
+        return clamp(Math.round(s), 0, 100);
+      }
+
+      // =========================================================
+      // 8. Persistenz & Offline-Nachrechnung
+      // =========================================================
+      function saveState() { state.lastRealTimestamp = Date.now(); try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createInitialState(42026, "hightech");
+          const loaded = JSON.parse(raw);
+          if (!loaded || typeof loaded.simMinutes !== "number") return createInitialState(42026, "hightech");
+          let rem = Math.min(2000, Math.floor(Math.floor((Date.now() - (loaded.lastRealTimestamp || Date.now())) / 60000) / TICK_MIN));
+          if (rem >= 2) {
+            const startStr = formatSimTime(loaded.simMinutes), tot = rem;
+            while (rem > 0) {
+              const near = loaded.no2 > 0.08 || loaded.o2 < 5.5 || loaded.co2Bottle < 10 || loaded.fish.some(f => f.disease);
+              const step = (!near && rem > 120) ? 6 : 1;
+              stepTick(loaded, step); rem -= step;
+            }
+            const summary = `Du warst ${((tot * TICK_MIN) / 60).toFixed(1)} Std weg (seit ${startStr}). Aktuell: ${loaded.temp.toFixed(1)}°C, pH ${loaded.ph}, NO₂ ${loaded.no2.toFixed(2)} mg/L, Stabilität ${loaded.stability}%.`;
+            addLog(loaded, summary, "offline");
+            setTimeout(() => { document.getElementById("offlineModalText").textContent = summary; document.getElementById("offlineModal").classList.add("open"); }, 250);
+          }
+          return loaded;
+        } catch (e) { return createInitialState(42026, "hightech"); }
+      }
+      let state = loadState();
+
+      // =========================================================
+      // 9. Aquarium-Canvas Renderer + Live-Jagd + Pflege-Animationen
+      // =========================================================
+      const tankCanvas = document.getElementById("tankCanvas"), ctx = tankCanvas.getContext("2d");
+      const chartCanvas = document.getElementById("chartCanvas"), chartCtx = chartCanvas.getContext("2d");
+      const microCanvas = document.getElementById("microCanvas"), microCtx = microCanvas.getContext("2d");
+      const tooltipEl = document.getElementById("fishTooltip");
+
+      const co2Bubbles = Array.from({ length: 24 }, (_, i) => ({ x: 0.90 + Math.random() * 0.025, y: 0.1 + Math.random() * 0.72, r: 0.9 + Math.random() * 1.1, s: 0.09 + Math.random() * 0.06, p: i }));
+      const airBubbles = Array.from({ length: 22 }, (_, i) => ({ x: 0.11 + Math.random() * 0.04, y: 0.1 + Math.random() * 0.75, r: 1.8 + Math.random() * 2.4, s: 0.15 + Math.random() * 0.08, p: i }));
+      const gravelGrains = Array.from({ length: 130 }, (_, i) => ({ x: ((i * 37) % 100) / 100, y: ((i * 53) % 100) / 100, r: 1.2 + (i % 3) * 0.8, c: i % 2 === 0 ? "rgba(255,255,255,0.12)" : "rgba(0,0,0,0.22)" }));
+
+      function resizeCanvases() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        for (const [c, cx] of [[tankCanvas, ctx], [chartCanvas, chartCtx], [microCanvas, microCtx]]) {
+          const r = c.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            c.width = Math.floor(r.width * dpr); c.height = Math.floor(r.height * dpr);
+            cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          }
+        }
+      }
+      window.addEventListener("resize", () => { resizeCanvases(); drawChart(); });
+
+      function findFishAt(cx, cy) {
+        const rect = tankCanvas.getBoundingClientRect(), mx = cx - rect.left, my = cy - rect.top;
+        let best = null, bestD = 28;
+        for (const f of state.fish) {
+          if (!f.alive || f.rescued || f.quarantine) continue;
+          const d = Math.hypot(f.x * rect.width - mx, f.y * rect.height - my);
+          if (d < bestD) { bestD = d; best = f; }
+        }
+        return best;
+      }
+
+      tankCanvas.addEventListener("mousemove", (e) => {
+        if (state.clickFeedMode) { tooltipEl.style.display = "none"; tankCanvas.style.cursor = "copy"; return; }
+        const f = findFishAt(e.clientX, e.clientY);
+        if (f) {
+          const rect = tankCanvas.getBoundingClientRect();
+          tooltipEl.style.display = "block";
+          tooltipEl.style.left = Math.min(rect.width - 175, Math.max(8, e.clientX - rect.left + 12)) + "px";
+          tooltipEl.style.top = Math.max(8, e.clientY - rect.top - 12) + "px";
+          tooltipEl.innerHTML = `<strong>${f.name}</strong> (${f.sex}) · ${SPECIES_META[f.species].label}<br>Sättigung: <strong>${Math.round(f.nutrition)}%</strong> · Stress: <strong>${Math.round(f.stress)}</strong><br>${f.disease ? "⚠️ " + DISEASE_META[f.disease.type].label : "Gesund"}`;
+          tankCanvas.style.cursor = "pointer";
+        } else { tooltipEl.style.display = "none"; tankCanvas.style.cursor = "crosshair"; }
+      });
+      tankCanvas.addEventListener("mouseleave", () => { tooltipEl.style.display = "none"; });
+      tankCanvas.addEventListener("click", (e) => {
+        const rect = tankCanvas.getBoundingClientRect();
+        if (state.clickFeedMode) {
+          dropFood(state.activeFood, (e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+          return;
+        }
+        const f = findFishAt(e.clientX, e.clientY);
+        if (f) { state.selectedFishId = f.id; switchTab("tabResidents"); updateUI(); }
+      });
+      tankCanvas.addEventListener("dblclick", () => { if (!state.clickFeedMode) openMicroscope(); });
+
+      function updateFishMotion(dt) {
+        const lightOn = isLightOn(state), lowO2 = state.o2 < 4.8;
+        const surfY = getEffectiveSurfNorm();
+        const mainFish = state.fish.filter(f => f.alive && !f.rescued && !f.quarantine);
+        const neons = mainFish.filter(f => f.species === "neon");
+        const ncx = neons.length ? neons.reduce((s, f) => s + f.x, 0) / neons.length : 0.5;
+        const ncy = neons.length ? neons.reduce((s, f) => s + f.y, 0) / neons.length : 0.47;
+
+        for (const f of mainFish) {
+          const spMult = (lightOn ? 1 : 0.3) * (f.disease ? 0.45 : f.stress > 65 ? 0.65 : 1);
+          let targetFood = null, bestScore = 0;
+
+          // Live-Jagd auf bevorzugtes Futter
+          if (lightOn && !lowO2 && f.nutrition < 94 && foodParticles.length > 0) {
+            const charBoost = f.character === "Gefräßig" ? 1.35 : f.character === "Dominant" ? 1.2 : f.character === "Scheu" ? 0.72 : 1.0;
+            for (const p of foodParticles) {
+              if (p.eaten) continue;
+              const pref = FOOD_TYPES[p.type].prefs[f.species] || 0.3;
+              if (pref < 0.35) continue;
+              if (f.species === "cory" && p.y < 0.48) continue; // Panzerwelse bleiben bodennah
+              const dist = Math.hypot(p.x - f.x, p.y - f.y);
+              const score = (pref * charBoost) / (dist + 0.08);
+              if (score > bestScore) { bestScore = score; targetFood = p; }
+            }
+          }
+
+          if (targetFood) {
+            const dx = targetFood.x - f.x, dy = targetFood.y - f.y, dist = Math.hypot(dx, dy);
+            const huntSp = (f.character === "Gefräßig" ? 0.19 : 0.14) * spMult;
+            f.vx += ((dx / (dist || 1)) * huntSp - f.vx) * 4.5 * dt;
+            f.vy += ((dy / (dist || 1)) * huntSp - f.vy) * 4.5 * dt;
+
+            if (dist < 0.028) {
+              targetFood.eaten = true;
+              const ft = FOOD_TYPES[targetFood.type];
+              f.nutrition = Math.min(100, f.nutrition + ft.nutri);
+              f.stress = Math.max(0, f.stress + ft.stressDelta);
+              f.lastMeal = `${ft.icon} ${ft.label} (${formatSimTime(state.simMinutes)})`;
+              snapRings.push({ x: targetFood.x, y: targetFood.y, r: 3, a: 0.9 });
+            }
+          } else {
+            let ty = SPECIES_META[f.species].prefY;
+            if (lowO2) ty = surfY + 0.06;
+            else if (!lightOn) ty = 0.78;
+            else if (f.species === "neon") { f.vx += (ncx - f.x) * 0.08 * dt; ty = ncy; }
+            f.vy += (ty - f.y) * 1.1 * dt; f.vy *= 0.92;
+            if (Math.random() < 0.016) f.vx += (Math.random() - 0.5) * 0.04;
+            const maxSp = (f.species === "guppy" ? 0.085 : 0.065) * spMult;
+            f.vx = clamp(f.vx, -maxSp, maxSp);
+            if (Math.abs(f.vx) < 0.01 * spMult) f.vx = (f.vx >= 0 ? 1 : -1) * 0.012 * spMult;
+          }
+
+          f.x = clamp(f.x + f.vx * dt, 0.07, 0.93);
+          f.y = clamp(f.y + f.vy * dt, surfY + 0.045, 0.84);
+          if (f.x <= 0.07) f.vx = Math.abs(f.vx);
+          if (f.x >= 0.93) f.vx = -Math.abs(f.vx);
+        }
+      }
+
+      function drawTank(now) {
+        const w = tankCanvas.clientWidth, h = tankCanvas.clientHeight;
+        if (!w || !h) return;
+        const t = now * 0.001, hour = (state.simMinutes % 1440) / 60;
+        const lightOn = isLightOn(state);
+        const isDusk = lightOn && (hour < state.lightStart + 0.8 || hour > state.lightStart + state.lightHours - 0.8);
+        const surfY = h * getEffectiveSurfNorm(), gY = h * 0.87;
+        const feDeficit = state.fe < 0.03 || state.k < 3.5;
+
+        // 1. Luftbereich über Wasserspiegel + Wasser-Hintergrund
+        ctx.fillStyle = "#060c14"; ctx.fillRect(0, 0, w, surfY);
+        const bg = ctx.createLinearGradient(0, surfY, 0, h);
+        if (!lightOn) { bg.addColorStop(0, "#05101f"); bg.addColorStop(1, "#02060c"); }
+        else if (isDusk) { bg.addColorStop(0, "#1c364d"); bg.addColorStop(0.5, "#12263a"); bg.addColorStop(1, "#071421"); }
+        else { bg.addColorStop(0, "#0f4362"); bg.addColorStop(0.55, "#09283f"); bg.addColorStop(1, "#051524"); }
+        ctx.fillStyle = bg; ctx.fillRect(0, surfY, w, h - surfY);
+
+        // 2. Lichtkegel / Caustics
+        if (lightOn) {
+          ctx.save();
+          for (let i = 0; i < 5; i++) {
+            const rx = w * (0.14 + i * 0.19) + Math.sin(t * 0.6 + i) * 18;
+            const ray = ctx.createLinearGradient(rx, surfY, rx + 35, gY);
+            ray.addColorStop(0, isDusk ? "rgba(253, 186, 116, 0.14)" : "rgba(186, 230, 253, 0.14)");
+            ray.addColorStop(1, "rgba(186, 230, 253, 0)");
+            ctx.fillStyle = ray;
+            ctx.beginPath(); ctx.moveTo(rx - 18, surfY); ctx.lineTo(rx + 28, surfY); ctx.lineTo(rx + 75, gY); ctx.lineTo(rx - 5, gY); ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 3. Technik: Heizstab & Lily Pipe
+        const hX = w * 0.84, hY = h * 0.24, hH = h * 0.44;
+        ctx.fillStyle = "rgba(15, 23, 42, 0.65)"; ctx.strokeStyle = "rgba(148, 163, 184, 0.35)"; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(hX, hY, 9, hH, 4); ctx.fill(); ctx.stroke();
+        const heaterFault = state.heaterDriftTicks > 0;
+        ctx.fillStyle = heaterFault ? (Math.sin(t * 10) > 0 ? "#ef4444" : "#450a0a") : "#22c55e";
+        ctx.beginPath(); ctx.arc(hX + 4.5, hY + 12, 2.3, 0, Math.PI * 2); ctx.fill();
+
+        const flowBoost = (activeCareAnim && activeCareAnim.type === "filter" && activeCareAnim.elapsed > activeCareAnim.duration * 0.5) ? 1.8 : 1;
+        ctx.strokeStyle = "rgba(203, 213, 225, 0.45)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(w * 0.03, 0); ctx.lineTo(w * 0.03, h * 0.16); ctx.quadraticCurveTo(w * 0.03, h * 0.20, w * 0.08, h * 0.19); ctx.stroke();
+        if (surfY < h * 0.20) {
+          ctx.strokeStyle = "rgba(186, 230, 253, 0.28)"; ctx.lineWidth = 1.3;
+          for (let i = 0; i < 3; i++) {
+            const sx = w * 0.09 + ((t * 48 * (state.filterFlow / 100) * flowBoost + i * 38) % (w * 0.24));
+            ctx.beginPath(); ctx.moveTo(sx, h * 0.18 + i * 6); ctx.lineTo(sx + 18 * flowBoost, h * 0.18 + i * 6); ctx.stroke();
+          }
+        }
+
+        // 4. Hardscape: Mangrovenwurzel & Steine
+        ctx.save();
+        ctx.strokeStyle = lightOn ? "#4e331f" : "#26180f"; ctx.lineCap = "round";
+        ctx.lineWidth = 15; ctx.beginPath(); ctx.moveTo(w * 0.34, gY + 6); ctx.quadraticCurveTo(w * 0.44, gY - 58, w * 0.62, gY - 82); ctx.stroke();
+        ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(w * 0.46, gY - 38); ctx.quadraticCurveTo(w * 0.56, gY - 75, w * 0.69, gY - 105); ctx.stroke();
+        ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(w * 0.43, gY - 26); ctx.quadraticCurveTo(w * 0.36, gY - 72, w * 0.29, gY - 88); ctx.stroke();
+        ctx.restore();
+
+        function drawRock(rx, ry, rw, rh) {
+          const rg = ctx.createLinearGradient(rx, ry - rh, rx, ry);
+          rg.addColorStop(0, lightOn ? "#5c6670" : "#2b323b"); rg.addColorStop(1, lightOn ? "#2f363d" : "#151a20");
+          ctx.fillStyle = rg;
+          ctx.beginPath(); ctx.moveTo(rx - rw * 0.5, ry); ctx.lineTo(rx - rw * 0.35, ry - rh * 0.78); ctx.lineTo(rx + rw * 0.1, ry - rh); ctx.lineTo(rx + rw * 0.48, ry - rh * 0.55); ctx.lineTo(rx + rw * 0.52, ry); ctx.closePath(); ctx.fill();
+        }
+        drawRock(w * 0.34, gY + 2, 74, 34); drawRock(w * 0.58, gY + 2, 56, 26); drawRock(w * 0.63, gY + 2, 38, 18);
+
+        // 5. Wasserpflanzen (Froschbiss folgt dynamisch dem Wasserspiegel!)
+        for (const p of state.plants) {
+          const px = p.x * w, sway = Math.sin(t * 1.45 + p.swayOffset) * 7;
+          let topY = gY - 40;
+          if (p.species === "vallisneria") {
+            const ph = h * (0.30 + p.growth * 0.42); topY = gY - ph;
+            for (let b = -2; b <= 2; b++) {
+              ctx.strokeStyle = feDeficit ? "rgba(163, 196, 65, 0.8)" : (lightOn ? "rgba(52, 211, 153, 0.78)" : "rgba(20, 83, 45, 0.75)");
+              ctx.lineWidth = 3.2;
+              ctx.beginPath(); ctx.moveTo(px + b * 4, gY); ctx.quadraticCurveTo(px + b * 6 + sway, gY - ph * 0.55, px + b * 9 + sway * 1.7, topY + Math.abs(b) * 14); ctx.stroke();
+            }
+          } else if (p.species === "rotala") {
+            const ph = h * (0.26 + p.growth * 0.38); topY = gY - ph;
+            ctx.strokeStyle = lightOn ? "#22c55e" : "#14532d"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.moveTo(px, gY); ctx.quadraticCurveTo(px + sway * 0.6, gY - ph * 0.5, px + sway, topY); ctx.stroke();
+            for (let s = 0.15; s <= 0.96; s += 0.11) {
+              const lx = px + sway * s, ly = gY - ph * s;
+              const isRedTop = s > 0.68 && lightOn && state.fe >= 0.05;
+              ctx.fillStyle = feDeficit ? "#a3a832" : isRedTop ? "#f43f5e" : (lightOn ? "#4ade80" : "#166534");
+              ctx.beginPath(); ctx.ellipse(lx - 6, ly, 6, 2.3, -0.35, 0, Math.PI * 2); ctx.ellipse(lx + 6, ly, 6, 2.3, 0.35, 0, Math.PI * 2); ctx.fill();
+            }
+          } else if (p.species === "anubias") {
+            const py = gY - 26; topY = py - 24;
+            ctx.fillStyle = feDeficit ? "#7c8a28" : (lightOn ? "#15803d" : "#0c4220");
+            for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.ellipse(px + k * 9, py - 8 + Math.abs(k) * 3, 11, 5.5, k * 0.35, 0, Math.PI * 2); ctx.fill(); }
+          } else if (p.species === "javamoss") {
+            const rad = 16 + p.growth * 18; topY = gY - rad;
+            ctx.fillStyle = lightOn ? "rgba(34, 150, 72, 0.88)" : "rgba(20, 83, 45, 0.88)";
+            ctx.beginPath(); ctx.arc(px, gY - rad * 0.25, rad, Math.PI, 0); ctx.fill();
+          } else if (p.species === "frogbit") {
+            const fx = px + Math.sin(t * 0.7 + p.swayOffset) * 10;
+            ctx.strokeStyle = "rgba(187, 247, 208, 0.35)"; ctx.lineWidth = 1;
+            for (let r = -1; r <= 1; r++) { ctx.beginPath(); ctx.moveTo(fx + r * 6, surfY + 3); ctx.quadraticCurveTo(fx + r * 8 + sway * 0.3, surfY + 22, fx + r * 5 + sway * 0.5, surfY + 42); ctx.stroke(); }
+            ctx.fillStyle = lightOn ? "#22c55e" : "#14532d";
+            ctx.beginPath(); ctx.ellipse(fx - 7, surfY + 2, 8, 3.2, 0, 0, Math.PI * 2); ctx.ellipse(fx + 6, surfY + 2, 7, 3, 0, 0, Math.PI * 2); ctx.fill();
+          }
+          if (state.algae.bba > 12 && p.species !== "frogbit") {
+            ctx.strokeStyle = `rgba(51, 65, 85, ${Math.min(0.85, state.algae.bba / 80)})`; ctx.lineWidth = 1.4;
+            for (let b = -2; b <= 2; b++) { ctx.beginPath(); ctx.moveTo(px + sway * 0.6, topY + 14); ctx.lineTo(px + sway * 0.6 + b * 4.5, topY + 6); ctx.stroke(); }
+          }
+        }
+
+        // 6. Bodengrund, Mulm, Cyanos, Laub
+        const sub = SUBSTRATES[state.substrate];
+        ctx.fillStyle = lightOn ? sub.bottom : "#12100d"; ctx.fillRect(0, gY + (h - gY) * 0.48, w, (h - gY) * 0.52);
+        ctx.fillStyle = lightOn ? sub.top : "#1c1915"; ctx.fillRect(0, gY, w, (h - gY) * 0.52);
+        for (const gr of gravelGrains) { ctx.fillStyle = gr.c; ctx.beginPath(); ctx.arc(gr.x * w, gY + gr.y * (h - gY), gr.r, 0, Math.PI * 2); ctx.fill(); }
+        if (state.mulm > 8) { ctx.fillStyle = `rgba(92, 64, 34, ${Math.min(0.68, state.mulm / 100)})`; ctx.fillRect(0, gY - 2, w, 6); }
+        if (state.algae.cyano > 6) { ctx.fillStyle = `rgba(6, 182, 212, ${Math.min(0.65, state.algae.cyano / 100)})`; ctx.fillRect(w * 0.08, gY - 4, w * 0.84 * (state.algae.cyano / 100), 6); }
+        ctx.fillStyle = lightOn ? "#854d1e" : "#42240d";
+        for (let i = 0; i < Math.min(6, state.leaves); i++) { ctx.beginPath(); ctx.ellipse(w * (0.20 + i * 0.12), gY + 3, 15, 5.2, i % 2 ? 0.18 : -0.15, 0, Math.PI * 2); ctx.fill(); }
+
+        // 7. CO2 & Luftsprudler
+        if (state.co2Enabled && state.co2Bottle > 0 && state.co2Rate > 0) {
+          ctx.strokeStyle = "rgba(226, 232, 240, 0.55)"; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.roundRect(w * 0.895, gY - 24, 15, 11, 3); ctx.stroke();
+          ctx.fillStyle = "rgba(241, 245, 249, 0.75)";
+          for (const b of co2Bubbles) {
+            b.y -= b.s * 0.011; if (b.y < getEffectiveSurfNorm()) { b.y = 0.81; b.x = 0.896 + Math.random() * 0.02; }
+            ctx.beginPath(); ctx.arc(b.x * w + Math.sin(t * 4.5 + b.p) * 2.5, b.y * h, b.r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        if (state.airstoneOn) {
+          ctx.fillStyle = "rgba(186, 230, 253, 0.55)";
+          for (const b of airBubbles) {
+            b.y -= b.s * 0.015; if (b.y < getEffectiveSurfNorm()) { b.y = 0.85; b.x = 0.10 + Math.random() * 0.04; }
+            ctx.beginPath(); ctx.arc(b.x * w + Math.sin(t * 5 + b.p) * 4, b.y * h, b.r, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+
+        // 8. Live-Futter-Partikel & Schnapp-Ringe
+        for (const p of foodParticles) {
+          const px = p.x * w, py = p.y * h;
+          const decaying = p.settled && p.age > p.maxAge * 0.55;
+          ctx.fillStyle = decaying ? "#6b7280" : p.color;
+          if (p.type === "wafers") {
+            ctx.beginPath(); ctx.ellipse(px, py, p.size * 1.4, p.size * 0.7, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (p.type === "flakes") {
+            ctx.save(); ctx.translate(px, py); ctx.rotate(p.age * 2 + p.id * 5);
+            ctx.fillRect(-p.size, -p.size * 0.45, p.size * 2, p.size * 0.9); ctx.restore();
+          } else if (p.type === "live") {
+            ctx.beginPath(); ctx.ellipse(px, py, p.size * 1.3, p.size * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.beginPath(); ctx.arc(px, py, p.size, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        for (const sr of snapRings) {
+          ctx.strokeStyle = `rgba(186, 230, 253, ${sr.a})`; ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.arc(sr.x * w, sr.y * h, sr.r, 0, Math.PI * 2); ctx.stroke();
+        }
+
+        // 9. Schnecken & Fische
+        for (let i = 0; i < Math.min(18, state.snails); i++) {
+          const sx = ((i * 73 + 29 + t * 0.4) % 86 + 7) / 100 * w, sy = ((i * 41 + 19) % 68 + 16) / 100 * h;
+          ctx.fillStyle = "#b45309"; ctx.beginPath(); ctx.arc(sx, sy, 4, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = "#fde68a"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(sx, sy, 2.2, 0, Math.PI * 1.5); ctx.stroke();
+        }
+
+        for (const f of state.fish) {
+          if (!f.alive || f.rescued || f.quarantine) continue;
+          const fx = f.x * w, fy = f.y * h, dir = f.vx >= 0 ? 1 : -1, sc = f.size * f.genes.sizeFactor;
+          const wag = Math.sin(t * 11 + f.phase) * 2.6, pale = f.stress > 65 ? 0.55 : 1.0;
+
+          ctx.save(); ctx.translate(fx, fy);
+          if (f.id === state.selectedFishId) {
+            ctx.strokeStyle = "rgba(56,189,248,0.85)"; ctx.lineWidth = 1.6;
+            ctx.beginPath(); ctx.arc(0, 0, 20 * sc, 0, Math.PI * 2); ctx.stroke();
+          }
+          ctx.scale(dir * sc, sc);
+
+          if (f.species === "guppy") {
+            const sat = Math.round((f.sex === "♂" ? 85 : 55) * pale);
+            ctx.fillStyle = f.disease?.type === "finrot" ? "#94a3b8" : `hsl(${f.genes.hue},${sat}%,58%)`;
+            ctx.beginPath(); ctx.moveTo(-7, 0); ctx.lineTo(-22, -8 + wag); ctx.quadraticCurveTo(-24, wag * 0.5, -22, 8 + wag); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#e2e8f0"; ctx.beginPath(); ctx.ellipse(0, 0, 10.5, 4.4, 0, 0, Math.PI * 2); ctx.fill();
+          } else if (f.species === "neon") {
+            ctx.fillStyle = "rgba(226,232,240,0.45)";
+            ctx.beginPath(); ctx.moveTo(-9, 0); ctx.lineTo(-16, -5 + wag); ctx.lineTo(-13, 0); ctx.lineTo(-16, 5 + wag); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#cbd5e1"; ctx.beginPath(); ctx.ellipse(0, 0, 11.5, 4.2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = pale < 1 ? "#7dd3fc" : "#00f0ff"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-6, -1.2); ctx.lineTo(9, -1.2); ctx.stroke();
+            ctx.strokeStyle = pale < 1 ? "#fca5a5" : "#ef4444"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-10, 1.6); ctx.lineTo(2, 1.6); ctx.stroke();
+          } else {
+            ctx.fillStyle = "rgba(184,168,152,0.7)";
+            ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(-18, -5 + wag); ctx.lineTo(-18, 5 + wag); ctx.closePath(); ctx.fill();
+            ctx.fillStyle = "#b8a898"; ctx.beginPath(); ctx.ellipse(0, 0, 13, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#d6c8ba"; ctx.lineWidth = 1.1; ctx.beginPath(); ctx.moveTo(11, 2.5); ctx.lineTo(15, 5); ctx.moveTo(11, 3.5); ctx.lineTo(14, 6.5); ctx.stroke();
+          }
+          ctx.fillStyle = "#0f172a"; ctx.beginPath(); ctx.arc(7, -1, 1.4, 0, Math.PI * 2); ctx.fill();
+          if (f.disease?.type === "ichthyo") {
+            ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-3, -1, 1.4, 0, Math.PI * 2); ctx.arc(2, 1.5, 1.3, 0, Math.PI * 2); ctx.arc(-6, 1, 1.2, 0, Math.PI * 2); ctx.fill();
+          } else if (f.disease?.type === "fungus") {
+            ctx.fillStyle = "rgba(255,255,255,0.65)"; ctx.beginPath(); ctx.arc(-2, -3, 4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
+        }
+
+        // 10. Wasserfärbung, Scheibenbelag & Wasseroberfläche
+        if (state.humic > 4) { ctx.fillStyle = `rgba(180, 100, 20, ${Math.min(0.4, state.humic / 175)})`; ctx.fillRect(0, surfY, w, h - surfY); }
+        if (state.algae.suspended > 4) { ctx.fillStyle = `rgba(52, 145, 58, ${Math.min(0.54, state.algae.suspended / 135)})`; ctx.fillRect(0, surfY, w, h - surfY); }
+        if (state.medTicks > 0) { ctx.fillStyle = "rgba(37, 99, 235, 0.22)"; ctx.fillRect(0, surfY, w, h - surfY); }
+
+        // Scheibenbelag (wird bei Scheibenreinigung von links nach rechts weggewischt)
+        const cleanX = (activeCareAnim && activeCareAnim.type === "glass") ? w * (0.06 + (activeCareAnim.elapsed / activeCareAnim.duration) * 0.88) : 0;
+        if (state.algae.diatom > 8) { ctx.fillStyle = `rgba(146, 86, 28, ${Math.min(0.28, state.algae.diatom / 210)})`; ctx.fillRect(cleanX, surfY, w - cleanX, h - surfY); }
+
+        ctx.strokeStyle = lightOn ? "rgba(186, 230, 253, 0.48)" : "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 2; ctx.beginPath();
+        for (let x = 0; x <= w; x += 14) {
+          const y = surfY + Math.sin(x * 0.025 + t * 2.4) * 2.2;
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        // 11. Animierte Pflege-Werkzeuge & Pflege-Partikel
+        for (const cp of careParticles) {
+          if (cp.kind === "mulmUp") ctx.fillStyle = `rgba(120, 82, 42, ${cp.a})`;
+          else if (cp.kind === "flake") ctx.fillStyle = `rgba(132, 204, 22, ${cp.a})`;
+          else if (cp.kind === "leafCut") ctx.fillStyle = `rgba(52, 211, 153, ${cp.a})`;
+          else if (cp.kind === "cloud") ctx.fillStyle = `rgba(120, 90, 55, ${cp.a})`;
+          else ctx.fillStyle = cp.col || `rgba(56, 189, 248, ${cp.a})`;
+          ctx.beginPath(); ctx.arc(cp.x * w, cp.y * h, cp.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (activeCareAnim) {
+          const p = Math.min(1, activeCareAnim.elapsed / activeCareAnim.duration);
+          if (activeCareAnim.type === "siphon") {
+            const gx = w * (0.12 + p * 0.76);
+            ctx.strokeStyle = "rgba(148, 163, 184, 0.7)"; ctx.lineWidth = 6;
+            ctx.beginPath(); ctx.moveTo(gx, gY - 58); ctx.quadraticCurveTo(gx + 14, h * 0.2, gx - 10, 0); ctx.stroke();
+            ctx.fillStyle = "rgba(186, 230, 253, 0.25)"; ctx.strokeStyle = "rgba(226, 232, 240, 0.75)"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(gx - 18, gY - 62, 36, 56, 6); ctx.fill(); ctx.stroke();
+          } else if (activeCareAnim.type === "waterchange") {
+            if (p < 0.48) {
+              ctx.strokeStyle = "rgba(148, 163, 184, 0.8)"; ctx.lineWidth = 8;
+              ctx.beginPath(); ctx.moveTo(w * 0.14, 0); ctx.lineTo(w * 0.14, surfY + 35); ctx.stroke();
+            } else {
+              ctx.strokeStyle = "rgba(125, 211, 252, 0.75)"; ctx.lineWidth = 10;
+              ctx.beginPath(); ctx.moveTo(w * 0.85, 0); ctx.lineTo(w * 0.85, surfY + 18); ctx.stroke();
+              ctx.fillStyle = "rgba(224, 242, 254, 0.7)";
+              for (let b = 0; b < 6; b++) { ctx.beginPath(); ctx.arc(w * 0.85 + Math.sin(t * 14 + b) * 14, surfY + 10 + b * 7, 3, 0, Math.PI * 2); ctx.fill(); }
+            }
+          } else if (activeCareAnim.type === "glass") {
+            const gx = cleanX, gy = h * (0.18 + ((Math.sin(p * Math.PI * 5) + 1) * 0.30));
+            ctx.fillStyle = "#0f172a"; ctx.strokeStyle = "#38bdf8"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.roundRect(gx - 16, gy - 26, 32, 52, 6); ctx.fill(); ctx.stroke();
+          } else if (activeCareAnim.type === "trim") {
+            const sx = w * (p < 0.5 ? 0.14 + p * 0.2 : 0.72 + (p - 0.5) * 0.2), sy = h * 0.36;
+            const open = Math.abs(Math.sin(t * 14)) * 0.35;
+            ctx.save(); ctx.translate(sx, sy); ctx.strokeStyle = "#e2e8f0"; ctx.lineWidth = 2.5;
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(24, -10 - open * 25); ctx.moveTo(0, 0); ctx.lineTo(24, 10 + open * 25); ctx.stroke();
+            ctx.restore();
+          } else if (activeCareAnim.type === "leaf") {
+            const lx = w * (0.45 + Math.sin(p * Math.PI * 4) * 0.08), ly = h * (0.04 + p * 0.82);
+            ctx.save(); ctx.translate(lx, ly); ctx.rotate(Math.sin(p * Math.PI * 4) * 0.45);
+            ctx.fillStyle = "#92400e"; ctx.beginPath(); ctx.ellipse(0, 0, 18, 8, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (activeCareAnim.type === "filter" && p < 0.5) {
+            ctx.fillStyle = "#f59e0b"; ctx.strokeStyle = "#78350f"; ctx.lineWidth = 2;
+            const sq = 1 - Math.abs(Math.sin(t * 10)) * 0.25;
+            ctx.beginPath(); ctx.roundRect(w * 0.07, h * 0.13, 24 * sq, 18, 4); ctx.fill(); ctx.stroke();
+          } else if (activeCareAnim.type === "drops") {
+            const px = w * 0.42;
+            ctx.fillStyle = "rgba(226, 232, 240, 0.8)"; ctx.fillRect(px - 3, 2, 6, 24);
+            for (let d = 0; d < 4; d++) {
+              const dp = (p * 4 - d);
+              if (dp > 0 && dp < 1) {
+                ctx.fillStyle = activeCareAnim.opts.color;
+                ctx.beginPath(); ctx.arc(px, 26 + dp * (surfY + 40), 4, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          }
+        }
+      }
+
+      // =========================================================
+      // 10. Mikroskop & Chart
+      // =========================================================
+      let microOpen = false;
+      function openMicroscope() { microOpen = true; document.getElementById("microModal").classList.add("open"); setTimeout(resizeCanvases, 30); updateMicroLegend(); }
+      function updateMicroLegend() {
+        document.getElementById("microLegend").innerHTML = `
+          <div>🟠 Daphnien: <strong>${Math.round(state.micro.daphnia)}%</strong></div>
+          <div>🩷 Cyclops: <strong>${Math.round(state.micro.cyclops)}%</strong></div>
+          <div>🔵 Infusorien: <strong>${Math.round(state.micro.infusoria)}%</strong></div>
+          <div>🟣 Rädertierchen: <strong>${Math.round(state.micro.rotifers)}%</strong></div>
+          <div>🟢 Schwebealgen: <strong>${Math.round(state.algae.suspended)}%</strong></div>
+          <div>🟤 Braunalgen / 🩵 Cyanos: <strong>${Math.round(state.algae.diatom)}% / ${Math.round(state.algae.cyano)}%</strong></div>
+        `;
+      }
+      function drawMicroscope(now) {
+        if (!microOpen) return;
+        const w = microCanvas.clientWidth, h = microCanvas.clientHeight; if (!w || !h) return;
+        const t = now * 0.001;
+        microCtx.fillStyle = "#082226"; microCtx.fillRect(0, 0, w, h);
+        microCtx.fillStyle = "rgba(132,204,22,0.72)";
+        for (let i = 0; i < Math.floor(state.algae.suspended * 0.9); i++) { microCtx.beginPath(); microCtx.arc((i * 67 + t * 10) % w, (i * 43 + Math.sin(t + i) * 12 + h) % h, 2.5, 0, Math.PI * 2); microCtx.fill(); }
+        microCtx.fillStyle = "rgba(180,100,30,0.85)";
+        for (let i = 0; i < Math.floor(state.algae.diatom * 0.35); i++) { microCtx.save(); microCtx.translate((i * 89 + 40) % w, (i * 53 + 30) % h); microCtx.rotate(i); microCtx.beginPath(); microCtx.ellipse(0, 0, 9, 3, 0, 0, Math.PI * 2); microCtx.fill(); microCtx.restore(); }
+        microCtx.fillStyle = "rgba(56,189,248,0.85)";
+        for (let i = 0; i < Math.floor(state.micro.infusoria * 0.45); i++) { microCtx.beginPath(); microCtx.ellipse(w * 0.5 + Math.sin(t * 1.6 + i * 2.1) * w * 0.38, h * 0.5 + Math.cos(t * 1.3 + i * 1.7) * h * 0.38, 4.5, 2, t + i, 0, Math.PI * 2); microCtx.fill(); }
+        microCtx.fillStyle = "#f59e0b";
+        for (let i = 0; i < Math.floor(state.micro.daphnia * 0.16); i++) {
+          const hop = Math.abs(Math.sin(t * 3.2 + i)) * 14;
+          microCtx.beginPath(); microCtx.ellipse(w * 0.5 + Math.sin(t * 0.5 + i * 1.9) * w * 0.32, h * 0.5 + Math.cos(t * 0.6 + i * 2.5) * h * 0.30 - hop, 8, 5.5, -0.3, 0, Math.PI * 2); microCtx.fill();
+        }
+        microCtx.fillStyle = "#f472b6";
+        for (let i = 0; i < Math.floor(state.micro.cyclops * 0.15); i++) { microCtx.beginPath(); microCtx.ellipse(w * 0.5 + Math.cos(t * 2.1 + i * 4.2) * w * 0.35, h * 0.5 + Math.sin(t * 1.8 + i * 3.3) * h * 0.35, 6, 2.8, t + i, 0, Math.PI * 2); microCtx.fill(); }
+      }
+
+      function drawChart() {
+        const w = chartCanvas.clientWidth, h = chartCanvas.clientHeight; if (!w || !h) return;
+        chartCtx.clearRect(0, 0, w, h);
+        const pad = 16, pw = w - pad * 2, ph = h - pad * 2;
+        chartCtx.strokeStyle = "rgba(148,163,184,0.12)";
+        for (let i = 0; i <= 4; i++) { const y = pad + (ph / 4) * i; chartCtx.beginPath(); chartCtx.moveTo(pad, y); chartCtx.lineTo(w - pad, y); chartCtx.stroke(); }
+        const set = document.getElementById("selChartSet").value;
+        const configs = {
+          nitrogen: [{ label: "NH₄", fn: p => p.nh4, max: 1, col: "#f59e0b" }, { label: "NO₂", fn: p => p.no2, max: 1, col: "#f87171" }, { label: "NO₃ (/30)", fn: p => p.no3 / 30, max: 1, col: "#a78bfa" }, { label: "O₂ (/10)", fn: p => p.o2 / 10, max: 1, col: "#38bdf8" }],
+          nutrients: [{ label: "PO₄ (/3)", fn: p => p.po4 / 3, max: 1, col: "#f59e0b" }, { label: "CO₂ (/30)", fn: p => p.co2 / 30, max: 1, col: "#38bdf8" }, { label: "pH (/9)", fn: p => p.ph / 9, max: 1, col: "#34d399" }],
+          algaeMicro: [{ label: "Schwebealgen", fn: p => p.sus, max: 100, col: "#84cc16" }, { label: "Daphnien", fn: p => p.dap, max: 100, col: "#f59e0b" }, { label: "Blaualgen", fn: p => p.cya, max: 100, col: "#06b6d4" }]
+        }[set];
+        document.getElementById("chartLegend").innerHTML = configs.map(c => `<span class="legend-item"><span class="legend-swatch" style="background:${c.col}"></span>${c.label}</span>`).join("");
+        if (state.history.length < 2) return;
+        for (const c of configs) {
+          chartCtx.strokeStyle = c.col; chartCtx.lineWidth = 2; chartCtx.beginPath();
+          state.history.forEach((p, i) => {
+            const x = pad + (i / (state.history.length - 1)) * pw, y = pad + ph - clamp(c.fn(p) / c.max, 0, 1) * ph;
+            if (i === 0) chartCtx.moveTo(x, y); else chartCtx.lineTo(x, y);
+          });
+          chartCtx.stroke();
+        }
+      }
+
+      // =========================================================
+      // 11. UI-Aktualisierung & Events
+      // =========================================================
+      function setDot(id, lvl) { document.getElementById(id).className = "dot " + lvl; }
+      function setBar(valId, barId, v) { const r = Math.round(v); document.getElementById(valId).textContent = `${r}%`; document.getElementById(barId).style.width = `${r}%`; }
+
+      function updateUI() {
+        const lightOn = isLightOn(state), redfield = state.no3 / Math.max(0.05, state.po4), nh3 = getToxicNH3(state);
+        const mainFish = state.fish.filter(f => f.alive && !f.rescued && !f.quarantine);
+        const quarFish = state.fish.filter(f => f.alive && !f.rescued && f.quarantine);
+        const rescued = state.fish.filter(f => f.rescued).length;
+
+        document.getElementById("simClockPill").textContent = `${lightOn ? "☀️" : "🌙"} ${formatSimTime(state.simMinutes)}`;
+        const stPill = document.getElementById("stabilityPill");
+        stPill.innerHTML = `Stabilität: <strong>${state.stability}%</strong> <span class="info-ico">i</span>`;
+        stPill.className = "pill clickable " + (state.stability >= 75 ? "ok" : state.stability >= 45 ? "warn" : "danger");
+        document.getElementById("mercyToggle").classList.toggle("on", state.mercyMode);
+        document.getElementById("mercyLabel").textContent = state.mercyMode ? "AN" : "AUS";
+
+        document.getElementById("hudLight").textContent = lightOn ? "💡 Tag" : "🌙 Nacht";
+        document.getElementById("hudTemp").textContent = `🔥 ${state.temp.toFixed(1)}°C`;
+        document.getElementById("hudCO2").textContent = `🫧 CO₂ ${Math.round(state.co2)}`;
+        document.getElementById("hudSub").textContent = `🪨 ${SUBSTRATES[state.substrate].label}`;
+        document.getElementById("quarantineBadge").classList.toggle("visible", quarFish.length > 0);
+        document.getElementById("quarantineCount").textContent = quarFish.length;
+
+        document.querySelectorAll(".food-btn").forEach(b => b.classList.toggle("active", b.dataset.food === state.activeFood));
+        document.querySelectorAll("[data-ration]").forEach(b => b.classList.toggle("active", b.dataset.ration === state.autoRation));
+        document.getElementById("btnToggleClickFeed").textContent = `👆 Klick-Füttern: ${state.clickFeedMode ? "AN" : "AUS"}`;
+        document.getElementById("btnToggleClickFeed").classList.toggle("active", state.clickFeedMode);
+        document.getElementById("foodModeHint").textContent = state.clickFeedMode ? "Klick ins Wasser = Füttern!" : "Klick auf Fisch = Steckbrief";
+
+        document.getElementById("btnToggleCO2").textContent = `CO₂: ${state.co2Enabled ? "AN" : "AUS"}`;
+        document.getElementById("btnToggleCO2").classList.toggle("active", state.co2Enabled);
+        document.getElementById("btnToggleAir").textContent = `Luftsprudler: ${state.airstoneOn ? "AN" : "AUS"}`;
+        document.getElementById("btnToggleAir").classList.toggle("active", state.airstoneOn);
+        document.getElementById("btnSubstrateCycle").textContent = `Boden: ${SUBSTRATES[state.substrate].label}`;
+
+        const warns = [];
+        if (state.no2 > 0.1) warns.push({ t: `⚠️ Nitritpeak (${state.no2.toFixed(2)} mg/L)`, d: true });
+        if (nh3 > 0.015) warns.push({ t: `⚠️ Giftiges NH₃ (${nh3.toFixed(3)} mg/L)`, d: true });
+        if (redfield < 5.5 && state.po4 > 0.8) warns.push({ t: `⚠️ Redfield ${redfield.toFixed(1)}:1 → Blaualgen!`, d: false });
+        if (state.co2Enabled && state.co2Bottle < 10) warns.push({ t: `⚠️ CO₂-Flasche fast leer (${Math.round(state.co2Bottle)}%)`, d: state.co2Bottle <= 0 });
+        document.getElementById("warningStack").innerHTML = warns.slice(0, 3).map(w => `<div class="warning-badge ${w.d ? "danger" : ""}">${w.t}</div>`).join("");
+
+        document.getElementById("valTemp").textContent = `${state.temp.toFixed(1)} °C`;
+        document.getElementById("subTemp").textContent = `Soll: ${state.targetTemp.toFixed(1)} °C`;
+        setDot("dotTemp", Math.abs(state.temp - state.targetTemp) < 1.5 ? "ok" : "warn");
+        document.getElementById("valPH").textContent = state.ph.toFixed(2);
+        document.getElementById("subKHGH").textContent = `KH ${state.kh.toFixed(1)}° · GH ${state.gh.toFixed(0)}°`;
+        setDot("dotPH", state.ph >= 6.2 && state.ph <= 7.6 ? "ok" : "warn");
+        document.getElementById("valO2CO2").textContent = `${state.o2.toFixed(1)} / ${Math.round(state.co2)}`;
+        document.getElementById("subCO2Bottle").textContent = `CO₂-Flasche: ${Math.round(state.co2Bottle)}%`;
+        setDot("dotO2", state.o2 >= 6 ? "ok" : state.o2 >= 5 ? "warn" : "danger");
+        document.getElementById("valNH4").textContent = `${state.nh4.toFixed(2)} mg/L`;
+        document.getElementById("subNH3").textContent = `NH₃: ${nh3.toFixed(3)} mg/L`;
+        setDot("dotNH4", nh3 < 0.015 ? "ok" : "danger");
+        document.getElementById("valNO2").textContent = `${state.no2.toFixed(2)} mg/L`;
+        setDot("dotNO2", state.no2 < 0.08 ? "ok" : state.no2 < 0.2 ? "warn" : "danger");
+        const bAvg = Math.round((state.bactFilter + state.bactGround) / 2);
+        document.getElementById("valBact").textContent = `${bAvg}%`;
+        document.getElementById("subFlow").textContent = `Strömung: ${Math.round(state.filterFlow)}%`;
+        setDot("dotBact", bAvg >= 50 ? "ok" : "warn");
+
+        const bRed = document.getElementById("badgeRedfield");
+        bRed.textContent = `NO₃:PO₄ = ${redfield.toFixed(1)}:1 ⓘ`;
+        bRed.className = "badge factor-clickable " + (redfield >= 8 && redfield <= 20 ? "ok" : redfield < 5.5 ? "danger" : "warn");
+
+        document.getElementById("valNO3").textContent = `${state.no3.toFixed(1)} mg/L`;
+        document.getElementById("valPO4").textContent = `${state.po4.toFixed(2)} mg/L`;
+        document.getElementById("valFe").textContent = `${state.fe.toFixed(2)} mg/L`;
+        document.getElementById("valK").textContent = `${state.k.toFixed(1)} mg/L`;
+        document.getElementById("valSiO2").textContent = `${state.sio2.toFixed(1)} mg/L`;
+        document.getElementById("valHumic").textContent = `${Math.round(state.humic)}%`;
+        document.getElementById("subLeaves").textContent = `Laub: ${state.leaves} Blätter`;
+        document.getElementById("lblSubType").textContent = SUBSTRATES[state.substrate].label;
+        setBar("valSubRes", "barSubRes", state.soilReserve);
+        setBar("valMulm", "barMulm", state.mulm);
+        setBar("valRot", "barRot", state.rotNests);
+
+        setBar("valAlgDia", "barAlgDia", state.algae.diatom);
+        setBar("valAlgGrn", "barAlgGrn", state.algae.green);
+        setBar("valAlgCya", "barAlgCya", state.algae.cyano);
+        setBar("valAlgBba", "barAlgBba", state.algae.bba);
+        setBar("valAlgSus", "barAlgSus", state.algae.suspended);
+        setBar("valMicInf", "barMicInf", state.micro.infusoria);
+        setBar("valMicRot", "barMicRot", state.micro.rotifers);
+        setBar("valMicDap", "barMicDap", state.micro.daphnia);
+        setBar("valMicCyc", "barMicCyc", state.micro.cyclops);
+        if (microOpen) updateMicroLegend();
+
+        document.getElementById("resSummary").textContent = `Besatz: ${mainFish.length} Fische (${quarFish.length} Quar.) · ${state.snails} Schnecken · ${state.plants.length} Pflanzen`;
+        const rB = document.getElementById("rescuedBadge"); rB.style.display = rescued > 0 ? "inline-block" : "none"; rB.textContent = `🕊️ Gerettet: ${rescued}`;
+        const visFish = state.fish.filter(f => f.alive && !f.rescued);
+        const rList = document.getElementById("residentList");
+        rList.innerHTML = visFish.map(f => {
+          const sCol = f.stress > 70 ? "var(--danger)" : f.stress > 50 ? "var(--warn)" : "var(--ok)";
+          const swCol = f.species === "guppy" ? `hsl(${f.genes.hue},80%,58%)` : f.species === "neon" ? "#38bdf8" : "#b8a898";
+          return `<div class="resident-item ${f.id === state.selectedFishId ? "selected" : ""} ${f.disease ? "sick" : ""} ${f.quarantine ? "quarantine" : ""}" data-fid="${f.id}">
+            <div class="res-left"><span class="res-swatch" style="background:${swCol}"></span><div><div class="res-name">${f.name} (${f.sex}) ${f.quarantine ? "🏥" : ""} ${f.disease ? "⚠️" : ""}</div><div class="res-meta">${SPECIES_META[f.species].label} · ${f.character} · Sättigung ${Math.round(f.nutrition)}%</div></div></div>
+            <span style="font-size:0.71rem; color:${sCol}; font-weight:600;">Stress ${Math.round(f.stress)}</span></div>`;
+        }).join("") || `<p class="hint">Keine Fische im Becken.</p>`;
+        rList.querySelectorAll(".resident-item").forEach(el => el.addEventListener("click", () => { state.selectedFishId = Number(el.dataset.fid); updateUI(); }));
+        renderFishProfile();
+
+        document.getElementById("causalList").innerHTML = state.causalChains.length
+          ? state.causalChains.slice(0, 6).map(c => `<div class="chain-card"><div class="chain-head"><span>${c.time}</span><strong>${c.disease}</strong></div><div class="chain-steps">${c.steps.map((s, i) => `${i > 0 ? '<span class="chain-arrow">→</span>' : ""}<span class="chain-node ${s.cls}">${s.text}</span>`).join("")}</div></div>`).join("")
+          : `<p class="hint">Noch keine Krankheitsausbrüche.</p>`;
+
+        document.getElementById("logList").innerHTML = state.logs.slice(0, 55).map(l => `<div class="log-entry ${l.type}"><div class="log-time">${l.time}</div><div>${state.fishPerspective ? l.fishText : l.text}</div></div>`).join("");
+        drawChart();
+      }
+
+      function renderFishProfile() {
+        const box = document.getElementById("fishProfile");
+        const f = state.fish.find(x => x.id === state.selectedFishId && x.alive && !x.rescued);
+        if (!f) { box.innerHTML = `<p class="hint">Wähle einen Fisch aus der Liste oder klicke im Becken auf ein Tier.</p>`; return; }
+        const sCol = f.stress > 70 ? "var(--danger)" : f.stress > 50 ? "var(--warn)" : "var(--ok)";
+        box.innerHTML = `
+          <div class="profile-head">
+            <div><div class="profile-title">${f.name} (${f.sex}) ${f.disease ? `<span class="badge danger">⚠️ ${DISEASE_META[f.disease.type].label}</span>` : f.quarantine ? `<span class="badge purple">🏥 Quarantäne</span>` : `<span class="badge ok">Gesund</span>`}</div>
+            <div class="hint">${SPECIES_META[f.species].label} · Alter ${Math.floor(f.ageDays)} T · Größe ${Math.round(f.size * 100)}%</div></div>
+            <button id="btnToggleQuar" class="${f.quarantine ? "ok-btn" : "purple-btn"}">${f.quarantine ? "↩️ Hauptbecken" : "🏥 Quarantäne"}</button>
+          </div>
+          <div class="factor-clickable" id="stressRow" style="padding:4px 6px; border-radius:6px; border:1px solid transparent;">
+            <div style="display:flex; justify-content:space-between; font-size:0.73rem; margin-bottom:3px;">
+              <span>Stresskonto (Dispokredit) <span class="info-ico">i</span></span><strong style="color:${sCol}">${Math.round(f.stress)} / 100</strong>
+            </div>
+            <div class="dispo-bar-bg"><div class="dispo-marker" style="left:50%"></div><div class="dispo-marker" style="left:70%"></div><div class="dispo-fill" style="width:${Math.round(f.stress)}%; background:${sCol}"></div></div>
+          </div>
+          <div class="profile-grid">
+            <div class="profile-kv"><span>Lieblingsfutter</span><strong>${SPECIES_META[f.species].favFood}</strong></div>
+            <div class="profile-kv"><span>Sättigung / Zuletzt</span><strong>${Math.round(f.nutrition)}% · ${f.lastMeal}</strong></div>
+            <div class="profile-kv"><span>Charakter / Gesundheit</span><strong>${f.character} · ${Math.round(f.health)}%</strong></div>
+            <div class="profile-kv"><span>Gene (Farbe / Robustheit)</span><strong>Hue ${f.genes.hue}° · Rob. ${f.genes.robustness}</strong></div>
+          </div>
+          <div class="bio-list">${f.history.slice(0, 8).map(h => `<div>• ${h}</div>`).join("")}</div>`;
+        document.getElementById("btnToggleQuar").addEventListener("click", () => { f.quarantine = !f.quarantine; addLog(state, `${f.name} ${f.quarantine ? "in Quarantäne isoliert" : "zurück im Hauptbecken"}.`, "action"); updateUI(); saveState(); });
+        document.getElementById("stressRow").addEventListener("click", () => openFactorModal("stress"));
+      }
+
+      // Event Delegation für alle Wirkungs-Steckbriefe
+      document.addEventListener("click", (e) => {
+        const ico = e.target.closest("[data-factor]");
+        if (ico) { e.stopPropagation(); openFactorModal(ico.dataset.factor); }
+      });
+      document.getElementById("factorModal").addEventListener("click", (e) => { if (e.target.id === "factorModal") e.target.classList.remove("open"); });
+
+      function showToast(msg) { const el = document.createElement("div"); el.className = "toast"; el.textContent = msg; document.getElementById("toastContainer").appendChild(el); setTimeout(() => el.remove(), 2400); }
+      function switchTab(id) { document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === id)); document.querySelectorAll(".tab-content").forEach(c => c.classList.toggle("active", c.id === id)); if (id === "tabChart") { resizeCanvases(); drawChart(); } }
+      document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+      document.getElementById("quarantineBadge").addEventListener("click", () => switchTab("tabResidents"));
+      document.getElementById("selChartSet").addEventListener("change", drawChart);
+      document.getElementById("btnOpenMicro").addEventListener("click", openMicroscope);
+      document.getElementById("btnOpenMicro2").addEventListener("click", openMicroscope);
+      document.getElementById("btnCloseMicro").addEventListener("click", () => { microOpen = false; document.getElementById("microModal").classList.remove("open"); });
+      document.getElementById("btnCloseOfflineModal").addEventListener("click", () => document.getElementById("offlineModal").classList.remove("open"));
+      document.getElementById("mercyToggle").addEventListener("click", () => { state.mercyMode = !state.mercyMode; updateUI(); saveState(); });
+
+      function setSpeed(s) { state.speed = s; document.querySelectorAll("[data-speed]").forEach(b => b.classList.toggle("active", Number(b.dataset.speed) === s)); saveState(); }
+      document.querySelectorAll("[data-speed]").forEach(b => b.addEventListener("click", () => setSpeed(Number(b.dataset.speed))));
+      setSpeed(state.speed);
+
+      function jump(ticks, lbl) { for (let i = 0; i < ticks; i++) stepTick(state); updateUI(); saveState(); showToast(`Zeitsprung: ${lbl}`); }
+      document.getElementById("btnJump6h").addEventListener("click", () => jump(36, "+6 Std"));
+      document.getElementById("btnJump1d").addEventListener("click", () => jump(144, "+1 Tag"));
+      document.getElementById("btnJump7d").addEventListener("click", () => jump(1008, "+7 Tage"));
+      document.getElementById("btnResetScenario").addEventListener("click", () => { foodParticles.length = 0; activeCareAnim = null; state = createInitialState(document.getElementById("inpSeed").value, document.getElementById("selScenario").value); syncControls(); setSpeed(state.speed); updateUI(); saveState(); showToast("Neues Becken gestartet"); });
+
+      // Futter-Steuerung
+      document.querySelectorAll(".food-btn").forEach(b => b.addEventListener("click", () => { state.activeFood = b.dataset.food; updateUI(); saveState(); }));
+      document.querySelectorAll("[data-ration]").forEach(b => b.addEventListener("click", () => { state.autoRation = b.dataset.ration; updateUI(); saveState(); }));
+      document.getElementById("btnFeedNow").addEventListener("click", () => { dropFood(state.activeFood); updateUI(); saveState(); });
+      document.getElementById("btnToggleClickFeed").addEventListener("click", () => { state.clickFeedMode = !state.clickFeedMode; updateUI(); saveState(); });
+
+      // Animierte Pflegearbeiten
+      document.getElementById("btnSiphonMulm").addEventListener("click", () => {
+        startCareAnimation("siphon", "🧹 Mulmglocke saugt ab...", 3.5, {}, () => {
+          state.mulm *= 0.28; state.rotNests *= 0.25; state.algae.cyano *= 0.45;
+          addLog(state, "Mulm & Fäulnis mit der Mulmglocke abgesaugt.", "action"); updateUI(); saveState();
+        });
+      });
+      function doWaterChange(f) {
+        startCareAnimation("waterchange", `💧 Wasserwechsel ${Math.round(f * 100)}%...`, 4.0, { amount: f }, () => {
+          const k = 1 - f;
+          state.nh4 *= k; state.no2 *= k; state.no3 = state.no3 * k + 4 * f; state.po4 *= k; state.fe *= k;
+          state.sio2 = state.sio2 * k + 0.5 * f; state.humic *= k; state.algae.suspended *= k;
+          state.o2 = Math.min(8.6, state.o2 + f * 1.5);
+          addLog(state, `Wasserwechsel (${Math.round(f * 100)}%) durchgeführt.`, "action"); updateUI(); saveState();
+        });
+      }
+      document.getElementById("btnWC25").addEventListener("click", () => doWaterChange(0.25));
+      document.getElementById("btnWC50").addEventListener("click", () => doWaterChange(0.50));
+      document.getElementById("btnCleanGlass").addEventListener("click", () => {
+        startCareAnimation("glass", "🧽 Scheibe wird gereinigt...", 3.2, {}, () => {
+          state.algae.diatom *= 0.15; state.algae.green *= 0.2;
+          addLog(state, "Aquarienscheibe mit Magnetreiniger gesäubert.", "action"); updateUI(); saveState();
+        });
+      });
+      document.getElementById("btnTrimPlants").addEventListener("click", () => {
+        startCareAnimation("trim", "✂️ Pflanzen werden geschnitten...", 3.2, {}, () => {
+          for (const p of state.plants) if (p.species === "vallisneria" || p.species === "rotala") p.growth = Math.max(0.45, p.growth * 0.72);
+          state.no3 = Math.max(0.5, state.no3 - 1.2); state.po4 = Math.max(0.05, state.po4 - 0.08);
+          addLog(state, "Stängelpflanzen gestutzt (mehr Licht & Nährstoff-Export).", "action"); updateUI(); saveState();
+        });
+      });
+      document.getElementById("btnAddLeaf").addEventListener("click", () => {
+        startCareAnimation("leaf", "🍂 Seemandelbaumblatt sinkt...", 3.0, {}, () => {
+          state.leaves = Math.min(8, state.leaves + 1); state.humic = Math.min(100, state.humic + 18);
+          addLog(state, "Seemandelbaumblatt eingelegt (Huminstoffe +).", "action"); updateUI(); saveState();
+        });
+      });
+      document.getElementById("btnCleanFilter").addEventListener("click", () => {
+        startCareAnimation("filter", "⚙️ Filter wird gereinigt...", 3.2, {}, () => {
+          state.bactFilter = Math.max(8, state.bactFilter * 0.55); state.filterFlow = 96;
+          addLog(state, "Filter gereinigt: Strömung 96%, aber -45% Filterbakterien!", "warn"); updateUI(); saveState();
+        });
+      });
+
+      // Düngung, Medizin & Technik
+      document.getElementById("btnFertNPK").addEventListener("click", () => {
+        startCareAnimation("drops", "🧪 NPK-Dünger tropft ein...", 2.8, { color: "#10b981" }, () => {
+          state.no3 = Math.min(40, state.no3 + 6); state.po4 = Math.min(3, state.po4 + 0.35); state.k = Math.min(25, state.k + 4);
+          addLog(state, "NPK-Dünger per Pipette dosiert.", "action"); updateUI(); saveState();
+        });
+      });
+      document.getElementById("btnFertFe").addEventListener("click", () => {
+        startCareAnimation("drops", "🧪 Eisen-Dünger tropft ein...", 2.8, { color: "#ea580c" }, () => {
+          state.fe = Math.min(0.4, state.fe + 0.08);
+          addLog(state, "Eisen-Dünger per Pipette dosiert.", "action"); updateUI(); saveState();
+        });
+      });
+      document.getElementById("btnMedBroad").addEventListener("click", () => {
+        startCareAnimation("drops", "💊 Medizin wird dosiert...", 2.8, { color: "#2563eb" }, () => {
+          state.medTicks = 144 * 2; state.bactFilter = Math.max(10, state.bactFilter * 0.65); state.snails = 0; state.micro.daphnia *= 0.25;
+          addLog(state, "Breitband-Medikament dosiert (-35% Bakterien, Schnecken tot!).", "warn"); updateUI(); saveState();
+        });
+      });
+
+      document.getElementById("btnToggleCO2").addEventListener("click", () => { state.co2Enabled = !state.co2Enabled; state.co2Fluctuation = Math.min(100, state.co2Fluctuation + 10); updateUI(); saveState(); });
+      document.getElementById("btnSwapCO2").addEventListener("click", () => { state.co2Bottle = 100; addLog(state, "CO₂-Flasche getauscht (100%).", "action"); showToast("CO₂-Flasche getauscht"); updateUI(); saveState(); });
+      document.getElementById("btnToggleAir").addEventListener("click", () => { state.airstoneOn = !state.airstoneOn; addLog(state, `Luftsprudler ${state.airstoneOn ? "AN" : "AUS"}.`, "action"); updateUI(); saveState(); });
+      document.getElementById("btnSubstrateCycle").addEventListener("click", () => { const order = ["gravel", "sand", "soil"]; state.substrate = order[(order.indexOf(state.substrate) + 1) % order.length]; if (state.substrate === "soil" && state.soilReserve < 20) state.soilReserve = 85; updateUI(); saveState(); });
+
+      document.getElementById("btnAddNeon").addEventListener("click", () => { addFish(state, "neon"); updateUI(); saveState(); });
+      document.getElementById("btnAddGuppy").addEventListener("click", () => { addFish(state, "guppy"); updateUI(); saveState(); });
+      document.getElementById("btnAddCory").addEventListener("click", () => { addFish(state, "cory"); updateUI(); saveState(); });
+      document.getElementById("btnAddSnail").addEventListener("click", () => { state.snails = Math.min(60, state.snails + 2); showToast("+2 Schnecken eingesetzt"); updateUI(); saveState(); });
+      document.getElementById("btnHeatCure").addEventListener("click", () => { state.heatCureTicks = 144 * 3; addLog(state, "Wärmekur (+3°C für 3 Tage) gestartet.", "action"); showToast("Wärmekur gestartet"); updateUI(); saveState(); });
+      document.getElementById("btnFaultHeater").addEventListener("click", () => { state.heaterDriftTicks = 48; state.heaterDriftOffset = -4.5; state.temp = Math.max(18.5, state.temp - 3); addLog(state, "Störung: Heizstab-Defekt!", "danger"); updateUI(); saveState(); });
+      document.getElementById("btnFaultCO2").addEventListener("click", () => { state.co2Enabled = true; state.co2Bottle = 0; state.co2Fluctuation = Math.min(100, state.co2Fluctuation + 45); addLog(state, "Störung: CO₂-Flasche leer!", "danger"); updateUI(); saveState(); });
+
+      const inpCO2 = document.getElementById("inpCO2Rate"), inpLight = document.getElementById("inpLightHours"), inpTemp = document.getElementById("inpTargetTemp");
+      function syncControls() {
+        inpCO2.value = state.co2Rate; document.getElementById("lblCO2Rate").textContent = `${state.co2Rate} bpm`;
+        inpLight.value = state.lightHours; document.getElementById("lblLightHours").textContent = `${state.lightHours}h`;
+        inpTemp.value = state.targetTemp; document.getElementById("lblTargetTemp").textContent = `${state.targetTemp.toFixed(1)}°`;
+        document.getElementById("inpSeed").value = state.seed;
+      }
+      syncControls();
+      inpCO2.addEventListener("input", () => { state.co2Rate = Number(inpCO2.value); syncControls(); saveState(); });
+      inpLight.addEventListener("input", () => { state.lightHours = Number(inpLight.value); syncControls(); saveState(); });
+      inpTemp.addEventListener("input", () => { state.targetTemp = Number(inpTemp.value); syncControls(); saveState(); });
+
+      document.getElementById("btnFishPerspective").addEventListener("click", () => { state.fishPerspective = !state.fishPerspective; document.getElementById("btnFishPerspective").textContent = `🐠 Perspektive: ${state.fishPerspective ? "Fisch" : "Sachlich"}`; updateUI(); saveState(); });
+      document.getElementById("btnClearLog").addEventListener("click", () => { state.logs = []; updateUI(); saveState(); });
+
+      // =========================================================
+      // 12. Hauptschleife (Animationen laufen auch bei Pause!)
+      // =========================================================
+      let lastFrame = performance.now(), tickAcc = 0, saveCnt = 0;
+      function mainLoop(now) {
+        const dt = Math.min(0.05, (now - lastFrame) / 1000);
+        lastFrame = now;
+        if (state.speed > 0) {
+          const tickMs = 600000 / state.speed;
+          tickAcc += dt * 1000;
+          let stepped = false, guard = 0;
+          while (tickAcc >= tickMs && guard < 20) { tickAcc -= tickMs; stepTick(state); stepped = true; guard++; }
+          if (stepped) { updateUI(); if (++saveCnt >= 5) { saveCnt = 0; saveState(); } }
+        }
+        updateCareAnimation(dt);
+        updateFoodParticles(dt);
+        updateFishMotion(dt);
+        drawTank(now);
+        drawMicroscope(now);
+        requestAnimationFrame(mainLoop);
+      }
+
+      window.onload = function () {
+        resizeCanvases();
+        updateUI();
+        requestAnimationFrame(mainLoop);
+      };
+    })();
+  </script>
+</body>
+</html>
